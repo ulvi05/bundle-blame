@@ -46,6 +46,15 @@
     "cli"
   ],
   "license": "MIT",
+  "author": "Ulvi Agazade (https://github.com/ulvi05)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ulvi05/bundle-why.git"
+  },
+  "homepage": "https://github.com/ulvi05/bundle-why#readme",
+  "bugs": {
+    "url": "https://github.com/ulvi05/bundle-why/issues"
+  },
   "dependencies": {
     "cac": "^7.1.1",
     "es-module-lexer": "^2.3.2",

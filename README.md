@@ -213,4 +213,4 @@ npm run build       # dist/ and dist/types/
 
 ## License
 
-MIT
+[MIT](LICENSE) © [Ulvi Agazade](https://github.com/ulvi05)
