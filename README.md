@@ -4,7 +4,7 @@
 
 Works with **webpack, Next.js, Vite, Rollup and esbuild**.
 
-![bundle-why explaining a Next.js bundle: react-icons, lodash and moment, each with its import chain and a fix suggestion](docs/demo.gif)
+![bundle-why explaining a Next.js bundle: react-icons, lodash and moment, each with its import chain and a fix suggestion](https://raw.githubusercontent.com/ulvi05/bundle-why/main/docs/demo.gif)
 
 Treemap tools such as `webpack-bundle-analyzer` show *what* is big. `bundle-why` explains *why* it is there and *what to do* about it:
 
