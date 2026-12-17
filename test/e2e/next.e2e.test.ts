@@ -1,5 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildDemo, packageNamed, runCli, suggestionsOf, type CliReport } from './helpers.js';
+import {
+  buildDemo,
+  buildDemoWithLog,
+  packageNamed,
+  runCli,
+  runCliFailure,
+  suggestionsOf,
+  type CliReport,
+} from './helpers.js';
 
 describe('Next.js demo (withBundleWhy, webpack)', () => {
   let dir: string;
@@ -49,5 +57,31 @@ describe('Next.js demo (withBundleWhy, webpack)', () => {
     expect(raw.preset).toBe('none');
     expect(raw.packages.map((p) => p.name)).toContain('next');
     expect(packageNamed(raw, 'moment').entries).toEqual(['app/dashboard/page']);
+  });
+});
+
+// Runs after the webpack suite above: a Turbopack build replaces .next.
+describe('Next.js demo built with Turbopack (the Next 16 default)', () => {
+  let dir: string;
+  let log: string;
+
+  beforeAll(() => {
+    ({ dir, log } = buildDemoWithLog('next-demo', {
+      command: 'npx next build',
+      outputs: ['.next/turbopack'],
+      env: { ANALYZE: 'true', NEXT_TELEMETRY_DISABLED: '1' },
+    }));
+  });
+
+  it('builds anyway, and withBundleWhy says why there are no stats', () => {
+    expect(log).toContain('bundle-why: this build uses Turbopack');
+    expect(log).not.toContain('webpack` config and no `turbopack` config');
+  });
+
+  it('tells the user to rebuild with webpack instead of only listing file names', () => {
+    const { status, stderr } = runCliFailure(dir);
+    expect(status).toBe(1);
+    expect(stderr).toContain('The last Next.js build used Turbopack');
+    expect(stderr).toContain('ANALYZE=true next build --webpack');
   });
 });

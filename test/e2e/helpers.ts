@@ -11,28 +11,54 @@ export function demoDir(name: string): string {
   return join(ROOT, 'examples', name);
 }
 
-function run(command: string, cwd: string, env: Record<string, string> = {}): void {
+/** Runs `command` and returns its stdout and stderr together. */
+function run(command: string, cwd: string, env: Record<string, string> = {}): string {
   try {
-    execSync(command, { cwd, env: { ...process.env, ...env }, stdio: 'pipe', encoding: 'utf8' });
+    // 2>&1 works in both cmd.exe and POSIX shells; warnings go to stderr.
+    return execSync(`${command} 2>&1`, { cwd, env: { ...process.env, ...env }, stdio: 'pipe', encoding: 'utf8' });
   } catch (err) {
     const { stdout, stderr } = err as { stdout?: string; stderr?: string };
     throw new Error(`"${command}" failed in ${cwd}\n${stdout ?? ''}\n${stderr ?? ''}`);
   }
 }
 
+export interface BuildOptions {
+  /** Files or folders the build must write; deleted first so a stale copy cannot pass. */
+  outputs: string[];
+  env?: Record<string, string>;
+  /** Build command. Default: `npm run build`. */
+  command?: string;
+}
+
 /**
  * Installs the demo's dependencies (first run only), deletes old bundle data
- * so the test cannot pass on a stale file, and builds the demo.
+ * so the test cannot pass on a stale file, and builds the demo. Returns the
+ * demo folder and the build's console output.
  */
-export function buildDemo(name: string, options: { outputs: string[]; env?: Record<string, string> }): string {
+export function buildDemoWithLog(name: string, options: BuildOptions): { dir: string; log: string } {
   const dir = demoDir(name);
   if (!existsSync(join(dir, 'node_modules'))) run('npm install --no-audit --no-fund', dir);
   for (const output of options.outputs) rmSync(join(dir, output), { recursive: true, force: true });
-  run('npm run build', dir, options.env);
+  const log = run(options.command ?? 'npm run build', dir, options.env);
   for (const output of options.outputs) {
     if (!existsSync(join(dir, output))) throw new Error(`${name}: the build did not write ${output}`);
   }
-  return dir;
+  return { dir, log };
+}
+
+export function buildDemo(name: string, options: BuildOptions): string {
+  return buildDemoWithLog(name, options).dir;
+}
+
+/** Runs the built CLI where it is expected to fail, and returns its exit code and stderr. */
+export function runCliFailure(cwd: string, args: string[] = []): { status: number | null; stderr: string } {
+  try {
+    execFileSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, NO_COLOR: '1' } });
+  } catch (err) {
+    const { status, stderr } = err as { status: number | null; stderr?: string };
+    return { status, stderr: stderr ?? '' };
+  }
+  throw new Error(`bundle-why was expected to fail in ${cwd}`);
 }
 
 export interface CliReport extends Report {

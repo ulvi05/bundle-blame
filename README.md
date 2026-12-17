@@ -45,7 +45,7 @@ $env:ANALYZE="true"; npx next build --webpack    # Windows PowerShell
 
 The stats file is written to `.next/analyze/client-stats.json`. Without `ANALYZE=true` (or `BUNDLE_WHY=true`), your config is not changed.
 
-> Next 16 builds with Turbopack by default, and Turbopack does not produce webpack stats. That is why `--webpack` is needed.
+> Next 16 builds with Turbopack by default, and Turbopack does not produce webpack stats. That is why `--webpack` is needed. If you forget it, the build still succeeds, `withBundleWhy` prints a warning, and `bundle-why` tells you how to rebuild.
 
 </details>
 
@@ -106,6 +106,8 @@ npx bundle-why --json > report.json
 | `--json` | print the report as JSON |
 
 Without `[input]`, these files are tried in order: `.next/analyze/client-stats.json`, `bundle-why.json`, `stats.json`, `dist/stats.json`, `build/stats.json`, `meta.json`, `metafile.json`, `dist/meta.json`, `dist/metafile.json`.
+
+If none is found, `bundle-why` looks at the project and says what is missing: a Turbopack build, `withBundleWhy()` in `next.config`, `bundleWhy()` in the Vite or Rollup config, or an esbuild metafile.
 
 ## Fix suggestions
 

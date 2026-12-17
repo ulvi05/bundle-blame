@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { adapterFor, type Adapter } from './adapters/index.js';
 import { InputError } from './core/errors.js';
 import type { BundleGraph } from './core/graph.js';
+import { explainMissingInput } from './diagnose.js';
 
 /** Files looked for, in order, when no input path is given. */
 export const CANDIDATE_FILES = [
@@ -75,5 +76,6 @@ export async function loadInput(file: string | undefined, cwd: string): Promise<
     // A file with a common name (stats.json) may belong to another tool: skip it.
     if (adapter) return { file: path, adapter, graph: adapter.toGraph(json) };
   }
-  throw new InputError(`No bundle data found in ${cwd}.\n\n${HOW_TO_GET_INPUT}`);
+  const advice = await explainMissingInput(cwd);
+  throw new InputError(`No bundle data found in ${cwd}.\n\n${advice ?? HOW_TO_GET_INPUT}`);
 }

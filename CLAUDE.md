@@ -68,10 +68,10 @@ Before saying a task is done: unit tests, e2e tests and type check must all pass
 
 - [x] MVP: webpack/Next.js stats, top packages with chains
 - [x] Bundler-agnostic core + webpack, esbuild, Vite/Rollup adapters + e2e demos
-- [ ] README in English (with a demo GIF in `docs/`)
-- [ ] **Fix suggestions** (next): JSON rules in `src/rules/` (moment → dayjs, lodash → per-method import / lodash-es, axios → fetch, …) with estimated savings; detect bad import patterns (`import * as X`, barrel files, full lodash import) by reading source with `es-module-lexer`; show a `💡` line per package, with file and line where possible
+- [x] README in English (with a demo GIF in `docs/`)
+- [x] **Fix suggestions**: JSON rules in `src/rules/` (moment → dayjs, lodash → per-method import / lodash-es, axios → fetch, …) with estimated savings; detect bad import patterns (`import * as X`, barrel files, full lodash import) by reading source with `es-module-lexer`; show a `💡` line per package, with file and line where possible
 - [ ] Unified real size: minified + gzip for every bundler
-- [ ] Clear warning when the project uses Turbopack / no stats file is found
+- [x] Clear warning when the project uses Turbopack / no stats file is found (`src/diagnose.ts`; `withBundleWhy` skips itself when `process.env.TURBOPACK` is set, because Next 16 otherwise stops the build over the webpack config; Turbopack builds leave `.next/turbopack`)
 - [ ] `bundle-why mcp` — read-only MCP server
 - [ ] CI mode: `--max 300kb`, fail the build when exceeded
 - [ ] Publish `0.1.0` to npm (check the package name is free first)

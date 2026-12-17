@@ -57,9 +57,22 @@ export const STATS_OPTIONS = {
   chunkGroups: true,
 } as const;
 
+export const TURBOPACK_WARNING = `bundle-why: this build uses Turbopack, which does not produce webpack stats, so no stats file is written.
+bundle-why: build with webpack instead: ANALYZE=true next build --webpack`;
+
+let turbopackWarned = false;
+
+/** Next can load the config more than once per build; say it once. */
+function warnTurbopackOnce(): void {
+  if (turbopackWarned) return;
+  turbopackWarned = true;
+  console.warn(TURBOPACK_WARNING);
+}
+
 /**
  * Wraps a Next.js config so the client webpack build writes the stats file
  * bundle-why reads. Has no effect unless enabled, and never on dev or server builds.
+ * Under Turbopack it leaves the config unchanged and prints a warning.
  *
  * ```js
  * // next.config.mjs
@@ -74,6 +87,14 @@ export function withBundleWhy<T extends NextConfigLike>(
   const enabled =
     options.enabled ?? (process.env.ANALYZE === 'true' || process.env.BUNDLE_WHY === 'true');
   if (!enabled) return nextConfig;
+
+  // Next sets TURBOPACK ('auto' or '1') before it loads the config. Turbopack has no
+  // webpack stats, and adding a webpack function would make Next 16 stop the build
+  // with an error about a webpack config, so leave the config alone and say why.
+  if (process.env.TURBOPACK) {
+    warnTurbopackOnce();
+    return nextConfig;
+  }
 
   return {
     ...nextConfig,
