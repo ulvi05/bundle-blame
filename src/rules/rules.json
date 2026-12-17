@@ -1,0 +1,37 @@
+[
+  {
+    "package": "moment",
+    "kind": "replace",
+    "alternative": "dayjs",
+    "savingRatio": 0.8,
+    "note": "dayjs has a similar API in about 2 KB. Locales must be imported explicitly."
+  },
+  {
+    "package": "lodash",
+    "kind": "narrow-import",
+    "alternative": "lodash-es, or per-method imports such as `import kebabCase from 'lodash/kebabCase'`",
+    "savingRatio": 0.8,
+    "note": "lodash is CommonJS, so importing from the root pulls in the whole library."
+  },
+  {
+    "package": "axios",
+    "kind": "replace",
+    "alternative": "the native fetch API",
+    "savingRatio": 0.9,
+    "note": "fetch is built into browsers and Node 18+."
+  },
+  {
+    "package": "date-fns",
+    "kind": "narrow-import",
+    "alternative": "named or subpath imports such as `import { format } from 'date-fns/format'`",
+    "savingRatio": 0.5,
+    "note": "Namespace imports and some root imports keep the whole library."
+  },
+  {
+    "package": "react-icons",
+    "kind": "narrow-import",
+    "alternative": "named imports from one icon set, such as `import { FaHome } from 'react-icons/fa'`",
+    "savingRatio": 0.9,
+    "note": "A namespace import keeps every icon in the set."
+  }
+]

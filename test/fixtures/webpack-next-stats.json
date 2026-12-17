@@ -1,0 +1,202 @@
+{
+  "entrypoints": {
+    "main-app": { "name": "main-app", "chunks": [1] },
+    "app/page": { "name": "app/page", "chunks": [4, 2] },
+    "app/(admin)/dashboard/page": { "name": "app/(admin)/dashboard/page", "chunks": [4, 3] }
+  },
+  "chunks": [
+    { "id": 1, "names": ["main-app"] },
+    { "id": 2, "names": ["app/page"] },
+    { "id": 3, "names": ["app/(admin)/dashboard/page"] },
+    { "id": 4, "names": [] }
+  ],
+  "modules": [
+    {
+      "identifier": "webpack/runtime/jsonp chunk loading",
+      "name": "webpack/runtime/jsonp chunk loading",
+      "moduleType": "runtime",
+      "size": 3000,
+      "chunks": [1]
+    },
+    {
+      "identifier": "/proj/node_modules/next/dist/client/app-index.js|app-pages-browser",
+      "name": "(app-pages-browser)/./node_modules/next/dist/client/app-index.js",
+      "size": 300000,
+      "chunks": [1],
+      "reasons": [{ "type": "entry", "moduleIdentifier": null }]
+    },
+    {
+      "identifier": "/proj/node_modules/react-dom/cjs/react-dom-client.production.js|app-pages-browser",
+      "name": "(app-pages-browser)/./node_modules/react-dom/cjs/react-dom-client.production.js",
+      "size": 500000,
+      "chunks": [1],
+      "reasons": [
+        {
+          "moduleIdentifier": "/proj/node_modules/next/dist/client/app-index.js|app-pages-browser",
+          "resolvedModuleIdentifier": "/proj/node_modules/next/dist/client/app-index.js|app-pages-browser",
+          "type": "cjs require",
+          "userRequest": "react-dom/client"
+        }
+      ]
+    },
+    {
+      "identifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-flight-client-entry-loader.js?modules=%7B%22request%22%3A%22%2Fproj%2Fcomponents%2FNavbar.tsx%22%7D&server=false!",
+      "name": "(app-pages-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-client-entry-loader.js?modules=%7B%22request%22%3A%22%2Fproj%2Fcomponents%2FNavbar.tsx%22%7D&server=false!",
+      "size": 120,
+      "chunks": [2],
+      "reasons": [{ "type": "entry", "moduleIdentifier": null }]
+    },
+    {
+      "identifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-flight-client-entry-loader.js?modules=%7B%22request%22%3A%22%2Fproj%2Fcomponents%2FDateCell.tsx%22%7D&server=false!",
+      "name": "(app-pages-browser)/./node_modules/next/dist/build/webpack/loaders/next-flight-client-entry-loader.js?modules=%7B%22request%22%3A%22%2Fproj%2Fcomponents%2FDateCell.tsx%22%7D&server=false!",
+      "size": 140,
+      "chunks": [3],
+      "reasons": [{ "type": "entry", "moduleIdentifier": null }]
+    },
+    {
+      "identifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-swc-loader.js??ruleSet[1].rules[3]!/proj/components/DateCell.tsx|app-pages-browser",
+      "name": "(app-pages-browser)/./components/DateCell.tsx",
+      "size": 1200,
+      "chunks": [3],
+      "reasons": [
+        {
+          "moduleIdentifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-flight-client-entry-loader.js?modules=%7B%22request%22%3A%22%2Fproj%2Fcomponents%2FDateCell.tsx%22%7D&server=false!",
+          "type": "harmony side effect evaluation",
+          "userRequest": "/proj/components/DateCell.tsx"
+        }
+      ]
+    },
+    {
+      "identifier": "/proj/node_modules/moment/moment.js|app-pages-browser",
+      "name": "(app-pages-browser)/./node_modules/moment/moment.js",
+      "size": 173902,
+      "chunks": [3],
+      "reasons": [
+        {
+          "moduleIdentifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-swc-loader.js??ruleSet[1].rules[3]!/proj/components/DateCell.tsx|app-pages-browser",
+          "type": "harmony import specifier",
+          "userRequest": "moment"
+        },
+        {
+          "moduleIdentifier": "/proj/node_modules/moment/moment.js|app-pages-browser",
+          "type": "cjs self exports reference"
+        }
+      ]
+    },
+    {
+      "identifier": "/proj/node_modules/moment/locale/az.js|app-pages-browser",
+      "name": "(app-pages-browser)/./node_modules/moment/locale/az.js",
+      "size": 4000,
+      "chunks": [3],
+      "reasons": [
+        {
+          "moduleIdentifier": "/proj/node_modules/moment/moment.js|app-pages-browser",
+          "type": "cjs require",
+          "userRequest": "./locale/az"
+        }
+      ]
+    },
+    {
+      "identifier": "/proj/node_modules/some-ui-lib/dist/index.js|app-pages-browser",
+      "name": "(app-pages-browser)/./node_modules/some-ui-lib/dist/index.js",
+      "size": 8000,
+      "chunks": [3],
+      "reasons": [
+        {
+          "moduleIdentifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-swc-loader.js??ruleSet[1].rules[3]!/proj/components/DateCell.tsx|app-pages-browser",
+          "type": "harmony import specifier",
+          "userRequest": "some-ui-lib"
+        }
+      ]
+    },
+    {
+      "identifier": "/proj/node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs|app-pages-browser",
+      "name": "(app-pages-browser)/./node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs",
+      "size": 50000,
+      "chunks": [3],
+      "reasons": [
+        {
+          "moduleIdentifier": "/proj/node_modules/some-ui-lib/dist/index.js|app-pages-browser",
+          "type": "harmony import specifier",
+          "userRequest": "@floating-ui/dom"
+        }
+      ]
+    },
+    {
+      "identifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-swc-loader.js??ruleSet[1].rules[3]!/proj/components/Navbar.tsx|app-pages-browser|5f3a9c",
+      "name": "(app-pages-browser)/./components/Navbar.tsx + 1 modules",
+      "size": 3000,
+      "chunks": [4],
+      "reasons": [
+        {
+          "moduleIdentifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-flight-client-entry-loader.js?modules=%7B%22request%22%3A%22%2Fproj%2Fcomponents%2FNavbar.tsx%22%7D&server=false!",
+          "type": "harmony side effect evaluation"
+        }
+      ],
+      "modules": [
+        {
+          "identifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-swc-loader.js??ruleSet[1].rules[3]!/proj/components/Navbar.tsx|app-pages-browser",
+          "name": "(app-pages-browser)/./components/Navbar.tsx",
+          "size": 2000,
+          "chunks": [],
+          "reasons": []
+        },
+        {
+          "identifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-swc-loader.js??ruleSet[1].rules[3]!/proj/utils/helpers.ts|app-pages-browser",
+          "name": "(app-pages-browser)/./utils/helpers.ts",
+          "size": 1000,
+          "chunks": [],
+          "reasons": []
+        }
+      ]
+    },
+    {
+      "identifier": "/proj/node_modules/.pnpm/lodash@4.17.21/node_modules/lodash/lodash.js|app-pages-browser",
+      "name": "(app-pages-browser)/./node_modules/.pnpm/lodash@4.17.21/node_modules/lodash/lodash.js",
+      "size": 544000,
+      "chunks": [4],
+      "reasons": [
+        {
+          "moduleIdentifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-swc-loader.js??ruleSet[1].rules[3]!/proj/components/Navbar.tsx|app-pages-browser|5f3a9c",
+          "resolvedModuleIdentifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-swc-loader.js??ruleSet[1].rules[3]!/proj/utils/helpers.ts|app-pages-browser",
+          "type": "harmony import specifier",
+          "userRequest": "lodash"
+        }
+      ]
+    },
+    {
+      "identifier": "/proj/node_modules/react-icons/fa/index.mjs|app-pages-browser",
+      "name": "(app-pages-browser)/./node_modules/react-icons/fa/index.mjs",
+      "size": 1200000,
+      "chunks": [4],
+      "reasons": [
+        {
+          "moduleIdentifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-swc-loader.js??ruleSet[1].rules[3]!/proj/components/Navbar.tsx|app-pages-browser|5f3a9c",
+          "resolvedModuleIdentifier": "/proj/node_modules/next/dist/build/webpack/loaders/next-swc-loader.js??ruleSet[1].rules[3]!/proj/components/Navbar.tsx|app-pages-browser",
+          "type": "harmony import specifier",
+          "userRequest": "react-icons/fa"
+        }
+      ]
+    },
+    {
+      "identifier": "javascript/esm|/proj/node_modules/react-icons/lib/iconBase.mjs|app-pages-browser",
+      "name": "(app-pages-browser)/./node_modules/react-icons/lib/iconBase.mjs",
+      "size": 5000,
+      "chunks": [4],
+      "reasons": [
+        {
+          "moduleIdentifier": "/proj/node_modules/react-icons/fa/index.mjs|app-pages-browser",
+          "type": "harmony import specifier",
+          "userRequest": "../lib"
+        }
+      ]
+    },
+    {
+      "identifier": "/proj/node_modules/unused-pkg/index.js",
+      "name": "./node_modules/unused-pkg/index.js",
+      "size": 90000,
+      "chunks": [],
+      "reasons": []
+    }
+  ]
+}

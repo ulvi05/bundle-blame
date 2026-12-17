@@ -1,0 +1,79 @@
+# CLAUDE.md — bundle-why
+
+## What this project is
+
+`bundle-why` is a CLI that explains **why** a JavaScript bundle is large. For each heavy package it shows:
+1. its size,
+2. the import chain that pulled it in (`page → component → package`),
+3. a concrete fix suggestion (lighter alternative or better import).
+
+Existing tools (`webpack-bundle-analyzer`, `@next/bundle-analyzer`, `source-map-explorer`) only draw treemaps. Our difference is **chain + explanation + fix**.
+
+It is bundler-agnostic: webpack (incl. Next.js), Vite/Rollup and esbuild are supported.
+
+## Communication
+
+- Talk to the user (Ulvi) in **Azerbaijani**.
+- All code, comments, CLI output, commit messages and `README.md` are in **English**. There is no Azerbaijani README.
+- For any larger structural change: **show the plan first**, wait for approval, then implement.
+- Work in small steps; one feature per commit.
+
+## Architecture
+
+```
+bundler output                adapters                 core
+──────────────                ────────                 ────
+webpack stats.json  ──▶  src/adapters/webpack.ts ─┐
+esbuild metafile    ──▶  src/adapters/esbuild.ts ─┼──▶ src/core/graph.ts (shared graph)
+bundle-why.json     ──▶  (Vite/Rollup plugin)    ─┘          │
+                                                             ▼
+                              presets (src/presets/next.ts) ─▶ analyze → chain → report
+```
+
+- `src/core/graph.ts` — shared, bundler-independent graph: modules, sizes, importers, entries, and the **size kind** (what stage the size was measured at).
+- `src/adapters/*` — one per bundler; converts its output into the shared graph. Adapters must not contain analysis logic.
+- `src/presets/next.ts` — Next.js specifics (route/layout entries shown as `/ (layout)`, hiding `_not-found`, `_global-error`, loaders). Auto-enabled when the project depends on `next`; overridable with `--preset`.
+- `src/graph/chain.ts` — shortest path from an entry/page to a package.
+- `src/analyze.ts` — groups modules into packages, ranks them, links them to pages.
+- `src/report/terminal.ts` — coloured terminal output.
+- `src/cli.ts` — CLI (`[stats]`, `--top`, `--json`, `--all`, `--preset`). Finds the input file itself and detects the format by **content**, not file name.
+- Plugin exports:
+  - `bundle-why/plugin` — `bundleWhy()` for Vite and Rollup; writes `bundle-why.json` to the project root (never into `dist/`).
+  - `bundle-why/next` — Next.js config helper; writes client stats when `ANALYZE=true`.
+
+## Commands
+
+Check `package.json` for exact script names.
+
+- `npm run build` — tsup builds JS, then `tsc` emits types to `dist/types/` (tsup cannot emit `.d.ts` with TypeScript 7).
+- `npm test` — unit tests.
+- `npm run test:e2e` — installs, builds and runs the CLI in every demo under `examples/`.
+- Type check must stay clean.
+
+Before saying a task is done: unit tests, e2e tests and type check must all pass.
+
+## Examples / e2e demos
+
+`examples/next-demo`, `examples/vite-demo`, `examples/esbuild-demo`. Each contains `moment`, `lodash` and `import *` from `react-icons` (or equivalents) so the report has known results. New bundler support = new adapter + new demo + e2e test.
+
+## Known gotchas (already fixed — don't regress)
+
+- webpack writes modules inside concatenated modules with empty `reasons`; they must be attached to their parent concatenated module, not treated as entries.
+- Newer webpack prefixes module identifiers with `javascript/esm|`; strip it, otherwise packages like `@swc/helpers` are not recognised.
+- Vite internal virtual modules (`\0vite/preload-helper`) are not packages.
+- Next.js 16 needs `next build --webpack`; Turbopack does not produce webpack stats.
+- Sizes are **not comparable across bundlers** (same lodash: ~533 KB webpack, ~177 KB Vite, ~71 KB minified esbuild). The report must always say which size kind is shown.
+
+## Roadmap
+
+- [x] MVP: webpack/Next.js stats, top packages with chains
+- [x] Bundler-agnostic core + webpack, esbuild, Vite/Rollup adapters + e2e demos
+- [ ] README in English (with a demo GIF in `docs/`)
+- [ ] **Fix suggestions** (next): JSON rules in `src/rules/` (moment → dayjs, lodash → per-method import / lodash-es, axios → fetch, …) with estimated savings; detect bad import patterns (`import * as X`, barrel files, full lodash import) by reading source with `es-module-lexer`; show a `💡` line per package, with file and line where possible
+- [ ] Unified real size: minified + gzip for every bundler
+- [ ] Clear warning when the project uses Turbopack / no stats file is found
+- [ ] `bundle-why mcp` — read-only MCP server
+- [ ] CI mode: `--max 300kb`, fail the build when exceeded
+- [ ] Publish `0.1.0` to npm (check the package name is free first)
+- [ ] Turbopack support (last, hardest)
+

@@ -1,0 +1,60 @@
+{
+  "name": "bundle-why",
+  "version": "0.1.0",
+  "description": "Explains why your bundle is big: the heaviest packages and the import chain that pulls each one in. Works with webpack, Next.js, Vite, Rollup and esbuild.",
+  "type": "module",
+  "bin": {
+    "bundle-why": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./plugin": {
+      "types": "./dist/types/integrations/rollup.d.ts",
+      "import": "./dist/plugin.js"
+    },
+    "./next": {
+      "types": "./dist/types/integrations/next.d.ts",
+      "import": "./dist/next.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup && tsc -p tsconfig.build.json",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "test:e2e": "npm run build && vitest run --config vitest.e2e.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "bundle",
+    "bundle-size",
+    "webpack",
+    "nextjs",
+    "vite",
+    "rollup",
+    "esbuild",
+    "stats",
+    "cli"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "cac": "^7.1.1",
+    "es-module-lexer": "^2.3.2",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

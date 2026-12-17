@@ -1,0 +1,44 @@
+import { hasDependency } from '../core/package-json.js';
+import type { Preset } from './types.js';
+
+/** Next.js loaders that only exist to start an entry; they are noise in a chain. */
+const NEXT_ENTRY_LOADER = /next-(flight-client-entry|client-pages|app)-loader|\/build\/webpack\/loaders\//;
+
+/**
+ * Next.js entry name → route.
+ * `app/(shop)/dashboard/page` → `/dashboard`, `app/layout` → `/ (layout)`,
+ * `pages/blog/index` → `/blog`.
+ * Returns null for entries that are not user pages (main, webpack, Next's
+ * built-in `app/_not-found/page`…).
+ */
+export function entryToRoute(entry: string): string | null {
+  if (entry.startsWith('app/')) {
+    const segments = entry.slice('app/'.length).split('/');
+    const kind = segments.pop();
+    if (kind !== 'page' && kind !== 'layout') return null;
+    // `_folder` is private in the app router; Next uses it for its own entries.
+    if (segments.some((s) => s.startsWith('_'))) return null;
+    const kept = segments.filter((s) => !(s.startsWith('(') && s.endsWith(')')) && !s.startsWith('@'));
+    const route = '/' + kept.join('/');
+    return kind === 'layout' ? `${route} (layout)` : route;
+  }
+  if (entry.startsWith('pages/')) {
+    const page = entry.slice('pages/'.length);
+    if (page.startsWith('_')) return page; // _app, _error, _document
+    return '/' + page.replace(/(^|\/)index$/, '');
+  }
+  return null;
+}
+
+export const nextPreset: Preset = {
+  name: 'next',
+  entriesTitle: 'Pages',
+  // Next ships React from next/dist/compiled, so react-dom often shows up as part of `next`.
+  frameworkPackages: new Set(['next', 'react', 'react-dom', 'scheduler', 'styled-jsx']),
+  entryLabel: entryToRoute,
+  isTransparent: (module) => NEXT_ENTRY_LOADER.test(module.path),
+  matches: ({ graph, packageJson }) =>
+    graph.bundler === 'webpack' &&
+    (hasDependency(packageJson, 'next') ||
+      graph.modules.some((m) => m.path.includes('/node_modules/next/dist/'))),
+};

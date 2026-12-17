@@ -1,0 +1,70 @@
+{
+  "inputs": {
+    "node_modules/moment/moment.js": { "bytes": 173902, "imports": [] },
+    "node_modules/lodash/lodash.js": { "bytes": 544000, "imports": [] },
+    "node_modules/dayjs/dayjs.min.js": { "bytes": 7000, "imports": [] },
+    "node_modules/unused/index.js": { "bytes": 999, "imports": [] },
+    "src/utils/helpers.js": {
+      "bytes": 80,
+      "imports": [{ "path": "node_modules/lodash/lodash.js", "kind": "import-statement" }]
+    },
+    "src/components/Navbar.js": {
+      "bytes": 300,
+      "imports": [{ "path": "src/utils/helpers.js", "kind": "import-statement" }]
+    },
+    "src/components/DateCell.js": {
+      "bytes": 200,
+      "imports": [{ "path": "node_modules/moment/moment.js", "kind": "import-statement" }]
+    },
+    "src/pages/admin.js": {
+      "bytes": 150,
+      "imports": [{ "path": "node_modules/dayjs/dayjs.min.js", "kind": "import-statement" }]
+    },
+    "src/main.js": {
+      "bytes": 400,
+      "imports": [
+        { "path": "src/components/Navbar.js", "kind": "import-statement" },
+        { "path": "src/components/DateCell.js", "kind": "import-statement" },
+        { "path": "src/pages/admin.js", "kind": "dynamic-import" },
+        { "path": "node:fs", "kind": "import-statement", "external": true },
+        { "path": "node_modules/unused/index.js", "kind": "import-statement" }
+      ]
+    }
+  },
+  "outputs": {
+    "dist/main.js": {
+      "bytes": 1000,
+      "entryPoint": "src/main.js",
+      "imports": [
+        { "path": "dist/chunk-A.js", "kind": "import-statement" },
+        { "path": "dist/admin-B.js", "kind": "dynamic-import" },
+        { "path": "node:fs", "kind": "import-statement", "external": true }
+      ],
+      "inputs": {
+        "src/main.js": { "bytesInOutput": 300 },
+        "src/components/Navbar.js": { "bytesInOutput": 200 },
+        "src/components/DateCell.js": { "bytesInOutput": 150 },
+        "node_modules/unused/index.js": { "bytesInOutput": 0 }
+      }
+    },
+    "dist/main.js.map": { "bytes": 999999, "imports": [], "inputs": {} },
+    "dist/chunk-A.js": {
+      "bytes": 130050,
+      "imports": [],
+      "inputs": {
+        "node_modules/moment/moment.js": { "bytesInOutput": 60000 },
+        "node_modules/lodash/lodash.js": { "bytesInOutput": 70000 },
+        "src/utils/helpers.js": { "bytesInOutput": 50 }
+      }
+    },
+    "dist/admin-B.js": {
+      "bytes": 7100,
+      "entryPoint": "src/pages/admin.js",
+      "imports": [{ "path": "dist/chunk-A.js", "kind": "import-statement" }],
+      "inputs": {
+        "src/pages/admin.js": { "bytesInOutput": 100 },
+        "node_modules/dayjs/dayjs.min.js": { "bytesInOutput": 7000 }
+      }
+    }
+  }
+}

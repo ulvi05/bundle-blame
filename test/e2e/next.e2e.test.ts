@@ -1,0 +1,53 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { buildDemo, packageNamed, runCli, suggestionsOf, type CliReport } from './helpers.js';
+
+describe('Next.js demo (withBundleWhy, webpack)', () => {
+  let dir: string;
+  let report: CliReport;
+
+  beforeAll(() => {
+    dir = buildDemo('next-demo', {
+      outputs: ['.next/analyze/client-stats.json'],
+      env: { ANALYZE: 'true', NEXT_TELEMETRY_DISABLED: '1' },
+    });
+    report = runCli(dir);
+  });
+
+  it('finds the client stats and switches the Next.js preset on by itself', () => {
+    expect(report.input.replace(/\\/g, '/')).toBe('.next/analyze/client-stats.json');
+    expect(report).toMatchObject({ format: 'webpack stats', bundler: 'webpack', preset: 'next', entriesTitle: 'Pages' });
+  });
+
+  it('hides framework packages', () => {
+    expect(report.hiddenFramework).toContain('next');
+    expect(report.packages.map((p) => p.name).slice(0, 3)).toEqual(['react-icons', 'lodash', 'moment']);
+  });
+
+  it('starts chains at the page or layout and hides Next loaders', () => {
+    expect(packageNamed(report, 'moment')).toMatchObject({
+      chainRoot: '/dashboard',
+      chain: ['components/DateCell.jsx', 'moment'],
+      entries: ['/dashboard'],
+    });
+    expect(packageNamed(report, 'lodash')).toMatchObject({
+      chainRoot: '/ (layout)',
+      chain: ['components/Navbar.jsx', 'utils/helpers.js', 'lodash'],
+    });
+    expect(packageNamed(report, 'react-icons').chain).toEqual(['components/Navbar.jsx', 'react-icons']);
+  });
+
+  it('suggests fixes, including for a namespace import in a JSX client component', () => {
+    expect(suggestionsOf(report, 'react-icons')).toEqual([
+      { kind: 'narrow-import', file: 'components/Navbar.jsx', line: 2 },
+    ]);
+    expect(suggestionsOf(report, 'lodash')).toEqual([{ kind: 'narrow-import', file: 'utils/helpers.js', line: 1 }]);
+    expect(suggestionsOf(report, 'moment')).toEqual([{ kind: 'replace', file: 'components/DateCell.jsx', line: 2 }]);
+  });
+
+  it('shows raw entries and framework packages with --preset none --all', () => {
+    const raw = runCli(dir, ['--preset', 'none', '--all']);
+    expect(raw.preset).toBe('none');
+    expect(raw.packages.map((p) => p.name)).toContain('next');
+    expect(packageNamed(raw, 'moment').entries).toEqual(['app/dashboard/page']);
+  });
+});

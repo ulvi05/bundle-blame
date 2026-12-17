@@ -1,0 +1,182 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { createGraph, type BundleGraph, type GraphEntry, type GraphModule } from '../core/graph.js';
+
+/*
+ * Structural types for the Rollup/Vite plugin API this file uses, so
+ * bundle-why does not depend on rollup, vite or rolldown. Hooks use method
+ * syntax, which keeps the plugin assignable to each bundler's Plugin type.
+ */
+
+export interface ModuleInfoLike {
+  id: string;
+  importers: readonly string[];
+  dynamicImporters: readonly string[];
+}
+
+export interface PluginContextLike {
+  getModuleIds(): Iterable<string>;
+  getModuleInfo(id: string): ModuleInfoLike | null;
+}
+
+export interface OutputChunkLike {
+  type: 'chunk';
+  fileName: string;
+  name: string;
+  isEntry: boolean;
+  facadeModuleId: string | null;
+  imports: readonly string[];
+  dynamicImports: readonly string[];
+  modules: Record<string, { renderedLength: number }>;
+}
+
+export interface OutputAssetLike {
+  type: 'asset';
+}
+
+export type OutputBundleLike = Record<string, OutputChunkLike | OutputAssetLike>;
+
+export interface BundleWhyOptions {
+  /** Where to write the graph, relative to the project root. Default: `bundle-why.json`. */
+  fileName?: string;
+  /** Also write the graph for Vite SSR builds (it would overwrite the client one). */
+  includeSsr?: boolean;
+}
+
+export interface BundleWhyPlugin {
+  name: string;
+  apply: 'build';
+  configResolved(config: { root: string; build?: { ssr?: unknown } }): void;
+  writeBundle(this: PluginContextLike, outputOptions: unknown, bundle: OutputBundleLike): void;
+}
+
+export interface CollectOptions {
+  /** Project root; module names are shown relative to it. */
+  root: string;
+  bundler: string;
+}
+
+function toPosix(p: string): string {
+  return p.replace(/\\/g, '/');
+}
+
+/**
+ * File path of a module id, or '' for virtual modules. Drops the `\0` marker and
+ * the query, so `\0/abs/node_modules/x/index.js?commonjs-proxy` keeps its path.
+ */
+function moduleFilePath(id: string): string {
+  const file = toPosix(id.replace(/^\0/, '').replace(/\?.*$/, ''));
+  return path.isAbsolute(file) || /^[a-z]:\//i.test(file) ? file : '';
+}
+
+function displayName(id: string, root: string): string {
+  const file = moduleFilePath(id);
+  if (!file || !path.isAbsolute(file)) return id.replace(/^\0/, '');
+  return toPosix(path.relative(root, file));
+}
+
+function isChunk(output: OutputChunkLike | OutputAssetLike): output is OutputChunkLike {
+  return output.type === 'chunk';
+}
+
+/** Builds the BundleGraph from Rollup's module graph and the generated bundle. */
+export function collectGraph(
+  context: PluginContextLike,
+  bundle: OutputBundleLike,
+  { root, bundler }: CollectOptions,
+): BundleGraph {
+  const chunks = Object.values(bundle).filter(isChunk);
+
+  // Sizes and chunk membership come from the output: modules dropped by tree-shaking are in no chunk.
+  const sizes = new Map<string, number>();
+  const chunksOfModule = new Map<string, string[]>();
+  for (const chunk of chunks) {
+    for (const [id, rendered] of Object.entries(chunk.modules)) {
+      sizes.set(id, (sizes.get(id) ?? 0) + rendered.renderedLength);
+      const list = chunksOfModule.get(id) ?? [];
+      list.push(chunk.fileName);
+      chunksOfModule.set(id, list);
+    }
+  }
+
+  // An entry ships its own chunk plus every chunk it imports, statically or lazily.
+  const chunkByFile = new Map(chunks.map((c) => [c.fileName, c]));
+  const entriesOfChunk = new Map<string, string[]>();
+  const entries: GraphEntry[] = [];
+  for (const chunk of chunks) {
+    if (!chunk.isEntry) continue;
+    const name = chunk.facadeModuleId ? displayName(chunk.facadeModuleId, root) : chunk.name;
+    entries.push({ name, moduleId: chunk.facadeModuleId });
+
+    const seen = new Set([chunk.fileName]);
+    const stack = [chunk.fileName];
+    while (stack.length > 0) {
+      const file = stack.pop()!;
+      const list = entriesOfChunk.get(file) ?? [];
+      list.push(name);
+      entriesOfChunk.set(file, list);
+      const current = chunkByFile.get(file);
+      for (const next of [...(current?.imports ?? []), ...(current?.dynamicImports ?? [])]) {
+        if (chunkByFile.has(next) && !seen.has(next)) {
+          seen.add(next);
+          stack.push(next);
+        }
+      }
+    }
+  }
+
+  const modules: GraphModule[] = [];
+  for (const id of context.getModuleIds()) {
+    const info = context.getModuleInfo(id);
+    if (!info) continue;
+    const moduleEntries = new Set<string>();
+    for (const file of chunksOfModule.get(id) ?? []) {
+      for (const entry of entriesOfChunk.get(file) ?? []) moduleEntries.add(entry);
+    }
+    modules.push({
+      id,
+      name: displayName(id, root),
+      path: moduleFilePath(id),
+      size: sizes.get(id) ?? 0,
+      importers: [...new Set([...info.importers, ...info.dynamicImporters])],
+      entries: [...moduleEntries],
+    });
+  }
+
+  return createGraph(bundler, 'rendered', modules, entries);
+}
+
+/**
+ * Vite and Rollup plugin that writes the module graph bundle-why reads.
+ * The file goes to the project root, not the output directory, so it is never deployed.
+ *
+ * ```js
+ * // vite.config.js
+ * import { bundleWhy } from 'bundle-why/plugin';
+ * export default { plugins: [bundleWhy()] };
+ * ```
+ */
+export function bundleWhy(options: BundleWhyOptions = {}): BundleWhyPlugin {
+  let root = process.cwd();
+  let bundler = 'rollup';
+  let skip = false;
+
+  return {
+    name: 'bundle-why',
+    apply: 'build',
+    // Only Vite calls this hook.
+    configResolved(config) {
+      root = config.root;
+      bundler = 'vite';
+      skip = Boolean(config.build?.ssr) && !options.includeSsr;
+    },
+    writeBundle(_outputOptions, bundle) {
+      if (skip) return;
+      const graph = collectGraph(this, bundle, { root, bundler });
+      const file = path.resolve(root, options.fileName ?? 'bundle-why.json');
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify(graph));
+      console.log(`bundle-why: module graph written to ${toPosix(path.relative(root, file))}`);
+    },
+  };
+}
