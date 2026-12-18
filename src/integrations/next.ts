@@ -76,7 +76,7 @@ function warnTurbopackOnce(): void {
  *
  * ```js
  * // next.config.mjs
- * import { withBundleWhy } from 'bundle-why/next';
+ * import { withBundleWhy } from '@ulvidev/bundle-why/next';
  * export default withBundleWhy({ reactStrictMode: true });
  * ```
  */

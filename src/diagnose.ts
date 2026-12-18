@@ -45,7 +45,7 @@ function nextAdvice(cwd: string): string {
       '',
       `Wrap the config in ${config ?? 'next.config.mjs'} with withBundleWhy():`,
       '',
-      "  import { withBundleWhy } from 'bundle-why/next';",
+      "  import { withBundleWhy } from '@ulvidev/bundle-why/next';",
       '  export default withBundleWhy({ /* your config */ });',
     );
   }
@@ -63,7 +63,7 @@ function pluginAdvice(cwd: string, tool: 'Vite' | 'Rollup', configs: readonly st
       '',
       `Add the plugin to ${config ?? fallback}:`,
       '',
-      "  import { bundleWhy } from 'bundle-why/plugin';",
+      "  import { bundleWhy } from '@ulvidev/bundle-why/plugin';",
       '  export default { plugins: [bundleWhy()] };',
     );
   }

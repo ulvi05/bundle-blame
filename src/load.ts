@@ -21,9 +21,9 @@ export const CANDIDATE_FILES = [
 
 export const HOW_TO_GET_INPUT = `bundle-why reads one of these:
   webpack / Next.js  stats.json with reasons
-                     Next: wrap next.config with withBundleWhy() from "bundle-why/next",
+                     Next: wrap next.config with withBundleWhy() from "@ulvidev/bundle-why/next",
                      then run ANALYZE=true next build --webpack
-  Vite / Rollup      bundle-why.json, written by bundleWhy() from "bundle-why/plugin"
+  Vite / Rollup      bundle-why.json, written by bundleWhy() from "@ulvidev/bundle-why/plugin"
   esbuild            a metafile: esbuild --metafile=meta.json
 Pass the file path, or run bundle-why in a folder that has one of:
   ${CANDIDATE_FILES.join(', ')}`;

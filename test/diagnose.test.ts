@@ -17,7 +17,7 @@ function project(files: Record<string, string>): string {
 }
 
 const pkg = (deps: Record<string, string>): string => JSON.stringify({ name: 'app', dependencies: deps });
-const WRAPPED_NEXT_CONFIG = "import { withBundleWhy } from 'bundle-why/next';\nexport default withBundleWhy({});\n";
+const WRAPPED_NEXT_CONFIG = "import { withBundleWhy } from '@ulvidev/bundle-why/next';\nexport default withBundleWhy({});\n";
 
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -53,7 +53,7 @@ describe('explainMissingInput', () => {
 
     const withPlugin = project({
       'package.json': pkg({ vite: '^8.0.0' }),
-      'vite.config.js': "import { bundleWhy } from 'bundle-why/plugin';\nexport default { plugins: [bundleWhy()] };\n",
+      'vite.config.js': "import { bundleWhy } from '@ulvidev/bundle-why/plugin';\nexport default { plugins: [bundleWhy()] };\n",
     });
     const advice = await explainMissingInput(withPlugin);
     expect(advice).toMatch(/Vite project, but bundle-why\.json does not exist/);

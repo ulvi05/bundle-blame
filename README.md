@@ -15,12 +15,17 @@ Treemap tools such as `webpack-bundle-analyzer` show *what* is big. `bundle-why`
 ## Quick start
 
 ```bash
-# 1. Build your app with bundle data (see "Generate the bundle data" below)
+# 1. Install
+npm install --save-dev @ulvidev/bundle-why
+
+# 2. Build your app with bundle data (see "Generate the bundle data" below)
 ANALYZE=true npx next build --webpack
 
-# 2. Ask why
+# 3. Ask why
 npx bundle-why
 ```
+
+The package is `@ulvidev/bundle-why`; the command it installs is `bundle-why`. To try it without installing, run `npx @ulvidev/bundle-why`.
 
 `bundle-why` finds the bundle data file by itself and detects its format from the content.
 
@@ -31,7 +36,7 @@ npx bundle-why
 
 ```js
 // next.config.mjs
-import { withBundleWhy } from 'bundle-why/next';
+import { withBundleWhy } from '@ulvidev/bundle-why/next';
 
 export default withBundleWhy({
   // your existing config
@@ -54,7 +59,7 @@ The stats file is written to `.next/analyze/client-stats.json`. Without `ANALYZE
 
 ```js
 // vite.config.js (or rollup.config.js)
-import { bundleWhy } from 'bundle-why/plugin';
+import { bundleWhy } from '@ulvidev/bundle-why/plugin';
 
 export default {
   plugins: [bundleWhy()],
@@ -85,7 +90,7 @@ With the JavaScript API, pass `metafile: true` and save `result.metafile` as JSO
 webpack --json > stats.json
 ```
 
-The stats must include `reasons`. The exact options are exported as `STATS_OPTIONS` from `bundle-why/next`.
+The stats must include `reasons`. The exact options are exported as `STATS_OPTIONS` from `@ulvidev/bundle-why/next`.
 
 </details>
 
@@ -96,6 +101,8 @@ npx bundle-why                    # find the bundle data and explain it
 npx bundle-why meta.json --top 20 # a specific file, more packages
 npx bundle-why --json > report.json
 ```
+
+Without installing, use the package name instead: `npx @ulvidev/bundle-why --top 20`.
 
 | Option | Description |
 | --- | --- |
@@ -149,7 +156,7 @@ Savings are estimates from a fixed ratio per rule, not measurements. Rebuild and
 ## Programmatic use
 
 ```js
-import { advise, analyze, loadInput, resolvePreset, scanSources } from 'bundle-why';
+import { advise, analyze, loadInput, resolvePreset, scanSources } from '@ulvidev/bundle-why';
 
 const root = process.cwd();
 const { graph } = await loadInput(undefined, root);

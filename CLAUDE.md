@@ -38,8 +38,8 @@ bundle-why.json     ──▶  (Vite/Rollup plugin)    ─┘          │
 - `src/report/terminal.ts` — coloured terminal output.
 - `src/cli.ts` — CLI (`[stats]`, `--top`, `--json`, `--all`, `--preset`). Finds the input file itself and detects the format by **content**, not file name.
 - Plugin exports:
-  - `bundle-why/plugin` — `bundleWhy()` for Vite and Rollup; writes `bundle-why.json` to the project root (never into `dist/`).
-  - `bundle-why/next` — Next.js config helper; writes client stats when `ANALYZE=true`.
+  - `@ulvidev/bundle-why/plugin` — `bundleWhy()` for Vite and Rollup; writes `bundle-why.json` to the project root (never into `dist/`).
+  - `@ulvidev/bundle-why/next` — Next.js config helper; writes client stats when `ANALYZE=true`.
 
 ## Commands
 
@@ -74,6 +74,6 @@ Before saying a task is done: unit tests, e2e tests and type check must all pass
 - [x] Clear warning when the project uses Turbopack / no stats file is found (`src/diagnose.ts`; `withBundleWhy` skips itself when `process.env.TURBOPACK` is set, because Next 16 otherwise stops the build over the webpack config; Turbopack builds leave `.next/turbopack`)
 - [ ] `bundle-why mcp` — read-only MCP server
 - [ ] CI mode: `--max 300kb`, fail the build when exceeded
-- [ ] Publish `0.1.0` to npm (check the package name is free first)
+- [ ] Publish `0.1.0` to npm as **`@ulvidev/bundle-why`** (npm rejects unscoped `bundle-why` as too similar to the placeholder package `bundlewhy`; the CLI command stays `bundle-why`)
 - [ ] Turbopack support (last, hardest)
 

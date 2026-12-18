@@ -1,4 +1,4 @@
-import { withBundleWhy } from 'bundle-why/next';
+import { withBundleWhy } from '@ulvidev/bundle-why/next';
 
 // Stats are written only when ANALYZE=true (or BUNDLE_WHY=true):
 //   ANALYZE=true npm run build && npm run why

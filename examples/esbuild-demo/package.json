@@ -12,7 +12,7 @@
     "moment": "^2.31.0"
   },
   "devDependencies": {
-    "bundle-why": "file:../..",
+    "@ulvidev/bundle-why": "file:../..",
     "esbuild": "^0.28.2"
   }
 }

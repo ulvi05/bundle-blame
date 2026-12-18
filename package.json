@@ -1,10 +1,10 @@
 {
-  "name": "bundle-why",
+  "name": "@ulvidev/bundle-why",
   "version": "0.1.0",
   "description": "Explains why your bundle is big: the heaviest packages and the import chain that pulls each one in. Works with webpack, Next.js, Vite, Rollup and esbuild.",
   "type": "module",
   "bin": {
-    "bundle-why": "./dist/cli.js"
+    "bundle-why": "dist/cli.js"
   },
   "exports": {
     ".": {
@@ -24,6 +24,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=18"
   },

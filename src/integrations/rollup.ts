@@ -152,7 +152,7 @@ export function collectGraph(
  *
  * ```js
  * // vite.config.js
- * import { bundleWhy } from 'bundle-why/plugin';
+ * import { bundleWhy } from '@ulvidev/bundle-why/plugin';
  * export default { plugins: [bundleWhy()] };
  * ```
  */
