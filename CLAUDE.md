@@ -74,6 +74,6 @@ Before saying a task is done: unit tests, e2e tests and type check must all pass
 - [x] Clear warning when the project uses Turbopack / no stats file is found (`src/diagnose.ts`; `withBundleWhy` skips itself when `process.env.TURBOPACK` is set, because Next 16 otherwise stops the build over the webpack config; Turbopack builds leave `.next/turbopack`)
 - [ ] `bundle-why mcp` — read-only MCP server
 - [ ] CI mode: `--max 300kb`, fail the build when exceeded
-- [ ] Publish `0.1.0` to npm as **`@ulvidev/bundle-why`** (npm rejects unscoped `bundle-why` as too similar to the placeholder package `bundlewhy`; the CLI command stays `bundle-why`)
+- [x] Publish `0.1.0` to npm as **`@ulvidev/bundle-why`** (npm rejects unscoped `bundle-why` as too similar to the placeholder package `bundlewhy`; the CLI command stays `bundle-why`). `npx @ulvidev/bundle-why` does not work inside this repo itself (npx resolves the local package, which does not link its own bin); use `node dist/cli.js` here.
 - [ ] Turbopack support (last, hardest)
 
