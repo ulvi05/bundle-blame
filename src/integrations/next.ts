@@ -3,7 +3,7 @@ import path from 'node:path';
 
 /*
  * Structural types for the parts of Next.js and webpack this file touches,
- * so bundle-why does not depend on either package.
+ * so bundle-blame does not depend on either package.
  */
 
 interface WebpackStatsLike {
@@ -30,15 +30,15 @@ export interface NextConfigLike {
   [key: string]: unknown;
 }
 
-export interface WithBundleWhyOptions {
-  /** Write stats on this build. Default: `ANALYZE=true` or `BUNDLE_WHY=true` in the environment. */
+export interface WithBundleBlameOptions {
+  /** Write stats on this build. Default: `ANALYZE=true` or `BUNDLE_BLAME=true` in the environment. */
   enabled?: boolean;
   /** Output file, relative to the project. Default: `<distDir>/analyze/client-stats.json`. */
   outputFile?: string;
 }
 
 /**
- * The webpack stats fields bundle-why needs, and nothing else, which keeps
+ * The webpack stats fields bundle-blame needs, and nothing else, which keeps
  * the file small. `cachedModules` matters: Next restores most modules from its
  * build cache, and webpack would otherwise leave them out.
  */
@@ -57,8 +57,8 @@ export const STATS_OPTIONS = {
   chunkGroups: true,
 } as const;
 
-export const TURBOPACK_WARNING = `bundle-why: this build uses Turbopack, which does not produce webpack stats, so no stats file is written.
-bundle-why: build with webpack instead: ANALYZE=true next build --webpack`;
+export const TURBOPACK_WARNING = `bundle-blame: this build uses Turbopack, which does not produce webpack stats, so no stats file is written.
+bundle-blame: build with webpack instead: ANALYZE=true next build --webpack`;
 
 let turbopackWarned = false;
 
@@ -71,21 +71,21 @@ function warnTurbopackOnce(): void {
 
 /**
  * Wraps a Next.js config so the client webpack build writes the stats file
- * bundle-why reads. Has no effect unless enabled, and never on dev or server builds.
+ * bundle-blame reads. Has no effect unless enabled, and never on dev or server builds.
  * Under Turbopack it leaves the config unchanged and prints a warning.
  *
  * ```js
  * // next.config.mjs
- * import { withBundleWhy } from '@ulvidev/bundle-why/next';
- * export default withBundleWhy({ reactStrictMode: true });
+ * import { withBundleBlame } from 'bundle-blame/next';
+ * export default withBundleBlame({ reactStrictMode: true });
  * ```
  */
-export function withBundleWhy<T extends NextConfigLike>(
+export function withBundleBlame<T extends NextConfigLike>(
   nextConfig: T = {} as T,
-  options: WithBundleWhyOptions = {},
+  options: WithBundleBlameOptions = {},
 ): T {
   const enabled =
-    options.enabled ?? (process.env.ANALYZE === 'true' || process.env.BUNDLE_WHY === 'true');
+    options.enabled ?? (process.env.ANALYZE === 'true' || process.env.BUNDLE_BLAME === 'true');
   if (!enabled) return nextConfig;
 
   // Next sets TURBOPACK ('auto' or '1') before it loads the config. Turbopack has no
@@ -109,10 +109,10 @@ export function withBundleWhy<T extends NextConfigLike>(
       );
       (result.plugins ??= []).push({
         apply(compiler: WebpackCompilerLike) {
-          compiler.hooks.done.tap('bundle-why', (stats) => {
+          compiler.hooks.done.tap('bundle-blame', (stats) => {
             mkdirSync(path.dirname(outFile), { recursive: true });
             writeFileSync(outFile, JSON.stringify(stats.toJson(STATS_OPTIONS)));
-            console.log(`bundle-why: stats written to ${path.relative(context.dir, outFile)}`);
+            console.log(`bundle-blame: stats written to ${path.relative(context.dir, outFile)}`);
           });
         },
       });

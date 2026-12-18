@@ -1,10 +1,10 @@
 {
-  "name": "@ulvidev/bundle-why",
-  "version": "0.1.0",
+  "name": "bundle-blame",
+  "version": "0.1.1",
   "description": "Explains why your bundle is big: the heaviest packages and the import chain that pulls each one in. Works with webpack, Next.js, Vite, Rollup and esbuild.",
   "type": "module",
   "bin": {
-    "bundle-why": "dist/cli.js"
+    "bundle-blame": "dist/cli.js"
   },
   "exports": {
     ".": {
@@ -23,11 +23,7 @@
   },
   "files": [
     "dist"
-  ],
-  "publishConfig": {
-    "access": "public"
-  },
-  "engines": {
+  ],  "engines": {
     "node": ">=18"
   },
   "scripts": {
@@ -53,11 +49,11 @@
   "author": "Ulvi Agazade (https://github.com/ulvi05)",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ulvi05/bundle-why.git"
+    "url": "git+https://github.com/ulvi05/bundle-blame.git"
   },
-  "homepage": "https://github.com/ulvi05/bundle-why#readme",
+  "homepage": "https://github.com/ulvi05/bundle-blame#readme",
   "bugs": {
-    "url": "https://github.com/ulvi05/bundle-why/issues"
+    "url": "https://github.com/ulvi05/bundle-blame/issues"
   },
   "dependencies": {
     "cac": "^7.1.1",

@@ -1,8 +1,8 @@
-# CLAUDE.md — bundle-why
+# CLAUDE.md — bundle-blame
 
 ## What this project is
 
-`bundle-why` is a CLI that explains **why** a JavaScript bundle is large. For each heavy package it shows:
+`bundle-blame` is a CLI that explains **why** a JavaScript bundle is large. For each heavy package it shows:
 1. its size,
 2. the import chain that pulled it in (`page → component → package`),
 3. a concrete fix suggestion (lighter alternative or better import).
@@ -25,7 +25,7 @@ bundler output                adapters                 core
 ──────────────                ────────                 ────
 webpack stats.json  ──▶  src/adapters/webpack.ts ─┐
 esbuild metafile    ──▶  src/adapters/esbuild.ts ─┼──▶ src/core/graph.ts (shared graph)
-bundle-why.json     ──▶  (Vite/Rollup plugin)    ─┘          │
+bundle-blame.json     ──▶  (Vite/Rollup plugin)    ─┘          │
                                                              ▼
                               presets (src/presets/next.ts) ─▶ analyze → chain → report
 ```
@@ -38,8 +38,8 @@ bundle-why.json     ──▶  (Vite/Rollup plugin)    ─┘          │
 - `src/report/terminal.ts` — coloured terminal output.
 - `src/cli.ts` — CLI (`[stats]`, `--top`, `--json`, `--all`, `--preset`). Finds the input file itself and detects the format by **content**, not file name.
 - Plugin exports:
-  - `@ulvidev/bundle-why/plugin` — `bundleWhy()` for Vite and Rollup; writes `bundle-why.json` to the project root (never into `dist/`).
-  - `@ulvidev/bundle-why/next` — Next.js config helper; writes client stats when `ANALYZE=true`.
+  - `bundle-blame/plugin` — `bundleBlame()` for Vite and Rollup; writes `bundle-blame.json` to the project root (never into `dist/`).
+  - `bundle-blame/next` — Next.js config helper; writes client stats when `ANALYZE=true`.
 
 ## Commands
 
@@ -71,9 +71,9 @@ Before saying a task is done: unit tests, e2e tests and type check must all pass
 - [x] README in English (with a demo GIF in `docs/`)
 - [x] **Fix suggestions**: JSON rules in `src/rules/` (moment → dayjs, lodash → per-method import / lodash-es, axios → fetch, …) with estimated savings; detect bad import patterns (`import * as X`, barrel files, full lodash import) by reading source with `es-module-lexer`; show a `💡` line per package, with file and line where possible
 - [ ] Unified real size: minified + gzip for every bundler
-- [x] Clear warning when the project uses Turbopack / no stats file is found (`src/diagnose.ts`; `withBundleWhy` skips itself when `process.env.TURBOPACK` is set, because Next 16 otherwise stops the build over the webpack config; Turbopack builds leave `.next/turbopack`)
-- [ ] `bundle-why mcp` — read-only MCP server
+- [x] Clear warning when the project uses Turbopack / no stats file is found (`src/diagnose.ts`; `withBundleBlame` skips itself when `process.env.TURBOPACK` is set, because Next 16 otherwise stops the build over the webpack config; Turbopack builds leave `.next/turbopack`)
+- [ ] `bundle-blame mcp` — read-only MCP server
 - [ ] CI mode: `--max 300kb`, fail the build when exceeded
-- [x] Publish `0.1.0` to npm as **`@ulvidev/bundle-why`** (npm rejects unscoped `bundle-why` as too similar to the placeholder package `bundlewhy`; the CLI command stays `bundle-why`). `npx @ulvidev/bundle-why` does not work inside this repo itself (npx resolves the local package, which does not link its own bin); use `node dist/cli.js` here.
+- [x] Publish to npm as **`bundle-blame`**. The project was first called `bundle-why`: npm rejected that name as too similar to the placeholder package `bundlewhy`, so `0.1.0` went out as `@ulvidev/bundle-why`, was unpublished, and everything was renamed to `bundle-blame` (`0.1.1`). The local folder is still `bundle-why`. `npx bundle-blame` does not work inside this repo itself (npx resolves the local package, which does not link its own bin); use `node dist/cli.js` here.
 - [ ] Turbopack support (last, hardest)
 

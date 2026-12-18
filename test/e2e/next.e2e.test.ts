@@ -1,5 +1,7 @@
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  ROOT,
   buildDemo,
   buildDemoWithLog,
   packageNamed,
@@ -9,7 +11,7 @@ import {
   type CliReport,
 } from './helpers.js';
 
-describe('Next.js demo (withBundleWhy, webpack)', () => {
+describe('Next.js demo (withBundleBlame, webpack)', () => {
   let dir: string;
   let report: CliReport;
 
@@ -52,6 +54,13 @@ describe('Next.js demo (withBundleWhy, webpack)', () => {
     expect(suggestionsOf(report, 'moment')).toEqual([{ kind: 'replace', file: 'components/DateCell.jsx', line: 2 }]);
   });
 
+  it('keeps suggestions and short paths when run from another folder', () => {
+    // Webpack module paths are relative to the project, not to where bundle-blame runs.
+    const outside = runCli(ROOT, [join(dir, '.next', 'analyze', 'client-stats.json')]);
+    expect(suggestionsOf(outside, 'react-icons')).toEqual(suggestionsOf(report, 'react-icons'));
+    expect(suggestionsOf(outside, 'moment')).toEqual([{ kind: 'replace', file: 'components/DateCell.jsx', line: 2 }]);
+  });
+
   it('shows raw entries and framework packages with --preset none --all', () => {
     const raw = runCli(dir, ['--preset', 'none', '--all']);
     expect(raw.preset).toBe('none');
@@ -73,8 +82,8 @@ describe('Next.js demo built with Turbopack (the Next 16 default)', () => {
     }));
   });
 
-  it('builds anyway, and withBundleWhy says why there are no stats', () => {
-    expect(log).toContain('bundle-why: this build uses Turbopack');
+  it('builds anyway, and withBundleBlame says why there are no stats', () => {
+    expect(log).toContain('bundle-blame: this build uses Turbopack');
     expect(log).not.toContain('webpack` config and no `turbopack` config');
   });
 

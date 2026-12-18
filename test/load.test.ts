@@ -9,7 +9,7 @@ import { readFixture } from './helpers.js';
 
 const dirs: string[] = [];
 function project(files: Record<string, unknown>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'bundle-why-'));
+  const dir = mkdtempSync(join(tmpdir(), 'bundle-blame-'));
   dirs.push(dir);
   for (const [file, content] of Object.entries(files)) {
     mkdirSync(join(dir, file, '..'), { recursive: true });
@@ -39,8 +39,8 @@ describe('loadInput', () => {
   });
 
   it('finds the plugin graph', async () => {
-    const dir = project({ 'bundle-why.json': createGraph('vite', 'rendered', [], []) });
-    expect((await loadInput(undefined, dir)).adapter.name).toBe('bundle-why graph');
+    const dir = project({ 'bundle-blame.json': createGraph('vite', 'rendered', [], []) });
+    expect((await loadInput(undefined, dir)).adapter.name).toBe('bundle-blame graph');
   });
 
   it('skips candidates in unknown formats', async () => {
@@ -54,7 +54,7 @@ describe('loadInput', () => {
   });
 
   it('explains how to get input when nothing is found', async () => {
-    await expect(loadInput(undefined, project({}))).rejects.toThrow(/bundle-why\/plugin/);
+    await expect(loadInput(undefined, project({}))).rejects.toThrow(/bundle-blame\/plugin/);
   });
 
   it('rejects unknown formats, missing files and invalid JSON', async () => {

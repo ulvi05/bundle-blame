@@ -58,7 +58,7 @@ export function runCliFailure(cwd: string, args: string[] = []): { status: numbe
     const { status, stderr } = err as { status: number | null; stderr?: string };
     return { status, stderr: stderr ?? '' };
   }
-  throw new Error(`bundle-why was expected to fail in ${cwd}`);
+  throw new Error(`bundle-blame was expected to fail in ${cwd}`);
 }
 
 export interface CliReport extends Report {

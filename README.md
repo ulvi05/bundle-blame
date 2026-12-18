@@ -1,12 +1,12 @@
-# bundle-why
+# bundle-blame
 
-**Why is your bundle so big?** `bundle-why` finds the heaviest packages in your bundle, shows the import chain that pulled each one in, and tells you how to fix it.
+**Why is your bundle so big?** `bundle-blame` finds the heaviest packages in your bundle, shows the import chain that pulled each one in, and tells you how to fix it.
 
 Works with **webpack, Next.js, Vite, Rollup and esbuild**.
 
-![bundle-why explaining a Next.js bundle: react-icons, lodash and moment, each with its import chain and a fix suggestion](https://raw.githubusercontent.com/ulvi05/bundle-why/main/docs/demo.gif)
+![bundle-blame explaining a Next.js bundle: react-icons, lodash and moment, each with its import chain and a fix suggestion](https://raw.githubusercontent.com/ulvi05/bundle-blame/main/docs/demo.gif)
 
-Treemap tools such as `webpack-bundle-analyzer` show *what* is big. `bundle-why` explains *why* it is there and *what to do* about it:
+Treemap tools such as `webpack-bundle-analyzer` show *what* is big. `bundle-blame` explains *why* it is there and *what to do* about it:
 
 - **Size**: how much each package adds, and its share of the bundle.
 - **Chain**: the shortest import path from a page or entry to the package (`/dashboard ▸ components/DateCell.jsx → moment`).
@@ -16,18 +16,18 @@ Treemap tools such as `webpack-bundle-analyzer` show *what* is big. `bundle-why`
 
 ```bash
 # 1. Install
-npm install --save-dev @ulvidev/bundle-why
+npm install --save-dev bundle-blame
 
 # 2. Build your app with bundle data (see "Generate the bundle data" below)
 ANALYZE=true npx next build --webpack
 
 # 3. Ask why
-npx bundle-why
+npx bundle-blame
 ```
 
-The package is `@ulvidev/bundle-why`; the command it installs is `bundle-why`. To try it without installing, run `npx @ulvidev/bundle-why`.
+To try it without installing, skip step 1: `npx bundle-blame` downloads it on the fly.
 
-`bundle-why` finds the bundle data file by itself and detects its format from the content.
+`bundle-blame` finds the bundle data file by itself and detects its format from the content.
 
 ## Generate the bundle data
 
@@ -36,9 +36,9 @@ The package is `@ulvidev/bundle-why`; the command it installs is `bundle-why`. T
 
 ```js
 // next.config.mjs
-import { withBundleWhy } from '@ulvidev/bundle-why/next';
+import { withBundleBlame } from 'bundle-blame/next';
 
-export default withBundleWhy({
+export default withBundleBlame({
   // your existing config
 });
 ```
@@ -48,9 +48,9 @@ ANALYZE=true npx next build --webpack            # macOS / Linux
 $env:ANALYZE="true"; npx next build --webpack    # Windows PowerShell
 ```
 
-The stats file is written to `.next/analyze/client-stats.json`. Without `ANALYZE=true` (or `BUNDLE_WHY=true`), your config is not changed.
+The stats file is written to `.next/analyze/client-stats.json`. Without `ANALYZE=true` (or `BUNDLE_BLAME=true`), your config is not changed.
 
-> Next 16 builds with Turbopack by default, and Turbopack does not produce webpack stats. That is why `--webpack` is needed. If you forget it, the build still succeeds, `withBundleWhy` prints a warning, and `bundle-why` tells you how to rebuild.
+> Next 16 builds with Turbopack by default, and Turbopack does not produce webpack stats. That is why `--webpack` is needed. If you forget it, the build still succeeds, `withBundleBlame` prints a warning, and `bundle-blame` tells you how to rebuild.
 
 </details>
 
@@ -59,14 +59,14 @@ The stats file is written to `.next/analyze/client-stats.json`. Without `ANALYZE
 
 ```js
 // vite.config.js (or rollup.config.js)
-import { bundleWhy } from '@ulvidev/bundle-why/plugin';
+import { bundleBlame } from 'bundle-blame/plugin';
 
 export default {
-  plugins: [bundleWhy()],
+  plugins: [bundleBlame()],
 };
 ```
 
-On every build the plugin writes the module graph to `bundle-why.json` in the project root. It is not written to `dist/`, so it is never deployed; add it to `.gitignore`.
+On every build the plugin writes the module graph to `bundle-blame.json` in the project root. It is not written to `dist/`, so it is never deployed; add it to `.gitignore`.
 
 Options: `fileName` (a different output path) and `includeSsr` (also write for Vite SSR builds).
 
@@ -90,35 +90,32 @@ With the JavaScript API, pass `metafile: true` and save `result.metafile` as JSO
 webpack --json > stats.json
 ```
 
-The stats must include `reasons`. The exact options are exported as `STATS_OPTIONS` from `@ulvidev/bundle-why/next`.
+The stats must include `reasons`. The exact options are exported as `STATS_OPTIONS` from `bundle-blame/next`.
 
 </details>
 
 ## Usage
 
 ```bash
-npx bundle-why                    # find the bundle data and explain it
-npx bundle-why meta.json --top 20 # a specific file, more packages
-npx bundle-why --json > report.json
+npx bundle-blame                    # find the bundle data and explain it
+npx bundle-blame meta.json --top 20 # a specific file, more packages
+npx bundle-blame --json > report.json
 ```
-
-Without installing, use the package name instead: `npx @ulvidev/bundle-why --top 20`.
-
 | Option | Description |
 | --- | --- |
-| `[input]` | a webpack stats file, an esbuild metafile or `bundle-why.json` |
+| `[input]` | a webpack stats file, an esbuild metafile or `bundle-blame.json` |
 | `--top <n>` | how many packages to show (default: 10) |
 | `--preset <name>` | `auto` (default), `next` or `none` |
 | `--all` | also show the framework packages hidden by the preset |
 | `--json` | print the report as JSON |
 
-Without `[input]`, these files are tried in order: `.next/analyze/client-stats.json`, `bundle-why.json`, `stats.json`, `dist/stats.json`, `build/stats.json`, `meta.json`, `metafile.json`, `dist/meta.json`, `dist/metafile.json`.
+Without `[input]`, these files are tried in order: `.next/analyze/client-stats.json`, `bundle-blame.json`, `stats.json`, `dist/stats.json`, `build/stats.json`, `meta.json`, `metafile.json`, `dist/meta.json`, `dist/metafile.json`.
 
-If none is found, `bundle-why` looks at the project and says what is missing: a Turbopack build, `withBundleWhy()` in `next.config`, `bundleWhy()` in the Vite or Rollup config, or an esbuild metafile.
+If none is found, `bundle-blame` looks at the project and says what is missing: a Turbopack build, `withBundleBlame()` in `next.config`, `bundleBlame()` in the Vite or Rollup config, or an esbuild metafile.
 
 ## Fix suggestions
 
-After ranking the packages, `bundle-why` reads your source files and adds a `💡` line under each package it knows how to shrink. The line names the file and line of the import to change.
+After ranking the packages, `bundle-blame` reads your source files and adds a `💡` line under each package it knows how to shrink. The line names the file and line of the import to change.
 
 | Package | Suggestion | Estimated saving |
 | --- | --- | --- |
@@ -133,7 +130,7 @@ It also flags two import patterns for any package:
 - **Namespace imports** (`import * as Icons from 'some-lib'`), which load every export.
 - **Barrel files**: your own modules that re-export 3 or more modules. Importing one name from them pulls them all in.
 
-Savings are estimates from a fixed ratio per rule, not measurements. Rebuild and run `bundle-why` again to see the real result.
+Savings are estimates from a fixed ratio per rule, not measurements. Rebuild and run `bundle-blame` again to see the real result.
 
 ## Reading the report
 
@@ -156,7 +153,7 @@ Savings are estimates from a fixed ratio per rule, not measurements. Rebuild and
 ## Programmatic use
 
 ```js
-import { advise, analyze, loadInput, resolvePreset, scanSources } from '@ulvidev/bundle-why';
+import { advise, analyze, loadInput, resolvePreset, scanSources } from 'bundle-blame';
 
 const root = process.cwd();
 const { graph } = await loadInput(undefined, root);
@@ -173,21 +170,21 @@ Every adapter produces the same `BundleGraph`: `modules` (`id`, `name`, `path`, 
 ```
 webpack stats.json ─┐
 esbuild metafile   ─┼─▶ adapters ─▶ BundleGraph ─▶ analyze ─▶ advise ─▶ terminal / JSON
-bundle-why.json    ─┘                 (presets)                  ▲
+bundle-blame.json    ─┘                 (presets)                  ▲
                                                                  │
                                                 your source files (import scan)
 ```
 
 ```
 src/
-├── adapters/      webpack stats, esbuild metafile, bundle-why.json → BundleGraph
+├── adapters/      webpack stats, esbuild metafile, bundle-blame.json → BundleGraph
 ├── core/          bundler-independent graph, chain search (BFS), package names
 ├── presets/       framework knowledge (next)
 ├── rules/         fix rules (rules.json) and their validation
 ├── scan/          finds the project's source files and reads their imports
 ├── advice/        turns rules and import patterns into suggestions
 ├── report/        terminal output
-├── integrations/  bundle-why/next (withBundleWhy), bundle-why/plugin (Vite/Rollup)
+├── integrations/  bundle-blame/next (withBundleBlame), bundle-blame/plugin (Vite/Rollup)
 ├── load.ts        finds the input file and picks the adapter
 ├── analyze.ts     groups modules into packages, ranks them, builds chains
 └── cli.ts

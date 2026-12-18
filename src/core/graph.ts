@@ -2,11 +2,11 @@
  * Bundler-independent module graph.
  *
  * Every adapter converts its bundler's output into this shape, and the
- * Vite/Rollup plugin writes it to disk as-is (`bundle-why.json`). The rest of
- * bundle-why (chains, analysis, report) only ever sees this format.
+ * Vite/Rollup plugin writes it to disk as-is (`bundle-blame.json`). The rest of
+ * bundle-blame (chains, analysis, report) only ever sees this format.
  */
 
-export const GRAPH_FORMAT = 'bundle-why';
+export const GRAPH_FORMAT = 'bundle-blame';
 export const GRAPH_VERSION = 1;
 
 /** What `GraphModule.size` measures; it differs per bundler. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { graphAdapter } from '../../src/adapters/graph.js';
 import { analyze } from '../../src/analyze.js';
 import {
-  bundleWhy,
+  bundleBlame,
   collectGraph,
   type ModuleInfoLike,
   type OutputBundleLike,
@@ -63,8 +63,8 @@ describe('collectGraph', () => {
   const graph = collectGraph(context, bundle, { root, bundler: 'vite' });
   const get = (name: string) => graph.modules.find((m) => m.name === name)!;
 
-  it('writes a valid bundle-why graph', () => {
-    expect(graph).toMatchObject({ format: 'bundle-why', version: 1, bundler: 'vite', sizeKind: 'rendered' });
+  it('writes a valid bundle-blame graph', () => {
+    expect(graph).toMatchObject({ format: 'bundle-blame', version: 1, bundler: 'vite', sizeKind: 'rendered' });
     expect(graphAdapter.detect(graph)).toBe(true);
     expect(graph.entries).toEqual([{ name: 'index.html', moduleId: '/proj/index.html' }]);
   });
@@ -98,15 +98,15 @@ describe('collectGraph', () => {
   });
 });
 
-describe('bundleWhy plugin', () => {
+describe('bundleBlame plugin', () => {
   it('only runs on builds', () => {
-    const plugin = bundleWhy();
-    expect(plugin).toMatchObject({ name: 'bundle-why', apply: 'build' });
+    const plugin = bundleBlame();
+    expect(plugin).toMatchObject({ name: 'bundle-blame', apply: 'build' });
   });
 });
 
 describe('graphAdapter', () => {
   it('rejects other versions', () => {
-    expect(() => graphAdapter.toGraph({ format: 'bundle-why', version: 99, modules: [] })).toThrow(/version 99/);
+    expect(() => graphAdapter.toGraph({ format: 'bundle-blame', version: 99, modules: [] })).toThrow(/version 99/);
   });
 });

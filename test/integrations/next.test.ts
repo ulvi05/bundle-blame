@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TURBOPACK_WARNING, withBundleWhy, type NextConfigLike } from '../../src/integrations/next.js';
+import { TURBOPACK_WARNING, withBundleBlame, type NextConfigLike } from '../../src/integrations/next.js';
 
 const saved = process.env.TURBOPACK;
 
@@ -9,15 +9,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('withBundleWhy', () => {
+describe('withBundleBlame', () => {
   it('leaves the config unchanged when disabled', () => {
     const config = { reactStrictMode: true };
-    expect(withBundleWhy(config, { enabled: false })).toBe(config);
+    expect(withBundleBlame(config, { enabled: false })).toBe(config);
   });
 
   it('adds a webpack function for webpack builds', () => {
     delete process.env.TURBOPACK;
-    const result: NextConfigLike = withBundleWhy({ reactStrictMode: true }, { enabled: true });
+    const result: NextConfigLike = withBundleBlame({ reactStrictMode: true }, { enabled: true });
     expect(result.reactStrictMode).toBe(true);
     expect(typeof result.webpack).toBe('function');
   });
@@ -27,8 +27,8 @@ describe('withBundleWhy', () => {
     process.env.TURBOPACK = 'auto';
     const config = { reactStrictMode: true };
 
-    expect(withBundleWhy(config, { enabled: true })).toBe(config);
-    expect(withBundleWhy(config, { enabled: true })).toBe(config);
+    expect(withBundleBlame(config, { enabled: true })).toBe(config);
+    expect(withBundleBlame(config, { enabled: true })).toBe(config);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(TURBOPACK_WARNING);
   });

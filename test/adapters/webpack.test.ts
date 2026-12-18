@@ -58,7 +58,7 @@ describe('webpackToGraph', () => {
   const byName = (name: string) => graph.modules.find((m) => m.name === name)!;
 
   it('describes the bundle', () => {
-    expect(graph).toMatchObject({ format: 'bundle-why', bundler: 'webpack', sizeKind: 'stat' });
+    expect(graph).toMatchObject({ format: 'bundle-blame', bundler: 'webpack', sizeKind: 'stat' });
     expect(graph.entries.map((e) => e.name)).toContain('app/(admin)/dashboard/page');
   });
 

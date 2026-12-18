@@ -6,7 +6,7 @@ import pc from 'picocolors';
 import { advise } from './advice/advise.js';
 import { analyze } from './analyze.js';
 import { InputError } from './core/errors.js';
-import { readNearestPackageJson } from './core/package-json.js';
+import { findProjectRoot, readNearestPackageJson } from './core/package-json.js';
 import { loadInput } from './load.js';
 import { scanSources } from './scan/files.js';
 import { PRESET_NAMES, resolvePreset } from './presets/index.js';
@@ -22,17 +22,17 @@ interface CliOptions {
   preset: string;
 }
 
-const cli = cac('bundle-why');
+const cli = cac('bundle-blame');
 
 cli
-  .command('[input]', 'Explain why your bundle is big (webpack stats, esbuild metafile or bundle-why.json)')
+  .command('[input]', 'Explain why your bundle is big (webpack stats, esbuild metafile or bundle-blame.json)')
   .option('--top <n>', 'Number of packages to show', { default: 10 })
   .option('--json', 'Print the report as JSON')
   .option('--all', 'Include framework packages (next, react, react-dom…)')
   .option('--preset <name>', `Framework preset: ${PRESET_NAMES.join(', ')}`, { default: 'auto' })
-  .example('bundle-why')
-  .example('bundle-why .next/analyze/client-stats.json --top 20')
-  .example('bundle-why meta.json --json')
+  .example('bundle-blame')
+  .example('bundle-blame .next/analyze/client-stats.json --top 20')
+  .example('bundle-blame meta.json --json')
   .action(async (input: string | undefined, options: CliOptions) => {
     try {
       const top = Number(options.top);
@@ -44,9 +44,11 @@ cli
       const packageJson = await readNearestPackageJson(dirname(loaded.file));
       const preset = resolvePreset(String(options.preset), { graph: loaded.graph, packageJson });
       const analyzed = analyze(loaded.graph, { top, includeFramework: options.all, preset });
-      // Relative module paths and suggestion paths are relative to the folder bundle-why runs in.
-      const scans = await scanSources(loaded.graph, cwd);
-      const report = advise(analyzed, scans, { root: cwd });
+      // Relative module paths are relative to the project the bundle data belongs to, not
+      // to the folder bundle-blame runs in; suggestion paths are shown relative to it too.
+      const root = findProjectRoot(dirname(loaded.file)) ?? cwd;
+      const scans = await scanSources(loaded.graph, root);
+      const report = advise(analyzed, scans, { root });
       const file = relative(cwd, loaded.file) || loaded.file;
 
       if (options.json) {

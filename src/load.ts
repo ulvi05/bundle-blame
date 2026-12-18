@@ -9,7 +9,7 @@ import { explainMissingInput } from './diagnose.js';
 /** Files looked for, in order, when no input path is given. */
 export const CANDIDATE_FILES = [
   '.next/analyze/client-stats.json',
-  'bundle-why.json',
+  'bundle-blame.json',
   'stats.json',
   'dist/stats.json',
   'build/stats.json',
@@ -19,13 +19,13 @@ export const CANDIDATE_FILES = [
   'dist/metafile.json',
 ] as const;
 
-export const HOW_TO_GET_INPUT = `bundle-why reads one of these:
+export const HOW_TO_GET_INPUT = `bundle-blame reads one of these:
   webpack / Next.js  stats.json with reasons
-                     Next: wrap next.config with withBundleWhy() from "@ulvidev/bundle-why/next",
+                     Next: wrap next.config with withBundleBlame() from "bundle-blame/next",
                      then run ANALYZE=true next build --webpack
-  Vite / Rollup      bundle-why.json, written by bundleWhy() from "@ulvidev/bundle-why/plugin"
+  Vite / Rollup      bundle-blame.json, written by bundleBlame() from "bundle-blame/plugin"
   esbuild            a metafile: esbuild --metafile=meta.json
-Pass the file path, or run bundle-why in a folder that has one of:
+Pass the file path, or run bundle-blame in a folder that has one of:
   ${CANDIDATE_FILES.join(', ')}`;
 
 export interface LoadedInput {
@@ -63,7 +63,7 @@ export async function loadInput(file: string | undefined, cwd: string): Promise<
     const json = await readJson(path);
     const adapter = adapterFor(json);
     if (!adapter) {
-      throw new InputError(`${file} is not in a format bundle-why understands.\n\n${HOW_TO_GET_INPUT}`);
+      throw new InputError(`${file} is not in a format bundle-blame understands.\n\n${HOW_TO_GET_INPUT}`);
     }
     return { file: path, adapter, graph: adapter.toGraph(json) };
   }

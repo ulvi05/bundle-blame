@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
-import { bundleWhy } from '@ulvidev/bundle-why/plugin';
+import { bundleBlame } from 'bundle-blame/plugin';
 
-// Every build writes bundle-why.json next to this file; then run `npm run why`.
+// Every build writes bundle-blame.json next to this file; then run `npm run why`.
 export default defineConfig({
-  plugins: [bundleWhy()],
+  plugins: [bundleBlame()],
 });

@@ -3,7 +3,7 @@ import { createGraph, type BundleGraph, type GraphModule } from '../core/graph.j
 import { isObject, type Adapter } from './types.js';
 
 /*
- * The subset of webpack 5 stats JSON (`stats.toJson()`) that bundle-why reads.
+ * The subset of webpack 5 stats JSON (`stats.toJson()`) that bundle-blame reads.
  * Every field is optional: stats presets drop fields freely.
  */
 

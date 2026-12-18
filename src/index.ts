@@ -1,4 +1,4 @@
-/** Programmatic API: `import { loadInput, analyze } from '@ulvidev/bundle-why'`. */
+/** Programmatic API: `import { loadInput, analyze } from 'bundle-blame'`. */
 
 export { advise } from './advice/advise.js';
 export type { AdviseOptions } from './advice/advise.js';

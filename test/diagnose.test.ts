@@ -7,7 +7,7 @@ import { loadInput } from '../src/load.js';
 
 const dirs: string[] = [];
 function project(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'bundle-why-diag-'));
+  const dir = mkdtempSync(join(tmpdir(), 'bundle-blame-diag-'));
   dirs.push(dir);
   for (const [file, content] of Object.entries(files)) {
     mkdirSync(join(dir, file, '..'), { recursive: true });
@@ -17,7 +17,7 @@ function project(files: Record<string, string>): string {
 }
 
 const pkg = (deps: Record<string, string>): string => JSON.stringify({ name: 'app', dependencies: deps });
-const WRAPPED_NEXT_CONFIG = "import { withBundleWhy } from '@ulvidev/bundle-why/next';\nexport default withBundleWhy({});\n";
+const WRAPPED_NEXT_CONFIG = "import { withBundleBlame } from 'bundle-blame/next';\nexport default withBundleBlame({});\n";
 
 afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -38,11 +38,11 @@ describe('explainMissingInput', () => {
     expect(advice).toContain('\nBuild with webpack and stats:');
   });
 
-  it('asks to wrap next.config when withBundleWhy is missing', async () => {
+  it('asks to wrap next.config when withBundleBlame is missing', async () => {
     const dir = project({ 'package.json': pkg({ next: '^16.0.0' }), 'next.config.ts': 'export default {};\n' });
     const advice = await explainMissingInput(dir);
     expect(advice).toMatch(/client-stats\.json does not exist/);
-    expect(advice).toContain('Wrap the config in next.config.ts with withBundleWhy()');
+    expect(advice).toContain('Wrap the config in next.config.ts with withBundleBlame()');
     expect(advice).toContain('Then build with webpack and stats:');
     expect(advice).not.toMatch(/Turbopack, which/);
   });
@@ -53,10 +53,10 @@ describe('explainMissingInput', () => {
 
     const withPlugin = project({
       'package.json': pkg({ vite: '^8.0.0' }),
-      'vite.config.js': "import { bundleWhy } from '@ulvidev/bundle-why/plugin';\nexport default { plugins: [bundleWhy()] };\n",
+      'vite.config.js': "import { bundleBlame } from 'bundle-blame/plugin';\nexport default { plugins: [bundleBlame()] };\n",
     });
     const advice = await explainMissingInput(withPlugin);
-    expect(advice).toMatch(/Vite project, but bundle-why\.json does not exist/);
+    expect(advice).toMatch(/Vite project, but bundle-blame\.json does not exist/);
     expect(advice).not.toContain('Add the plugin');
   });
 

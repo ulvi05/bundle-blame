@@ -1,17 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildDemo, packageNamed, runCli, runCliText, suggestionsOf, type CliReport } from './helpers.js';
 
-describe('Vite demo (bundleWhy plugin)', () => {
+describe('Vite demo (bundleBlame plugin)', () => {
   let dir: string;
   let report: CliReport;
 
   beforeAll(() => {
-    dir = buildDemo('vite-demo', { outputs: ['bundle-why.json', 'dist'] });
+    dir = buildDemo('vite-demo', { outputs: ['bundle-blame.json', 'dist'] });
     report = runCli(dir);
   });
 
   it('finds the graph the plugin wrote', () => {
-    expect(report).toMatchObject({ input: 'bundle-why.json', format: 'bundle-why graph', bundler: 'vite' });
+    expect(report).toMatchObject({ input: 'bundle-blame.json', format: 'bundle-blame graph', bundler: 'vite' });
     expect(report.sizeKind).toBe('rendered');
   });
 

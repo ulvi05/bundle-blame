@@ -9,7 +9,7 @@ import type { Suggestion } from './types.js';
 export interface AdviseOptions {
   /** Project root; suggestion paths are relative to it. */
   root: string;
-  /** Defaults to the rules shipped with bundle-why. */
+  /** Defaults to the rules shipped with bundle-blame. */
   rules?: readonly Rule[];
 }
 

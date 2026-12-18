@@ -32,21 +32,21 @@ function nextAdvice(cwd: string): string {
 
   if (existsSync(join(cwd, TURBOPACK_MARKER))) {
     lines.push(
-      'The last Next.js build used Turbopack, which does not write the webpack stats bundle-why reads.',
+      'The last Next.js build used Turbopack, which does not write the webpack stats bundle-blame reads.',
       '(Next.js 16 builds with Turbopack unless you pass --webpack.)',
     );
   } else {
     lines.push('This is a Next.js project, but .next/analyze/client-stats.json does not exist.');
   }
 
-  const wrapped = mentions(cwd, config, 'withBundleWhy');
+  const wrapped = mentions(cwd, config, 'withBundleBlame');
   if (!wrapped) {
     lines.push(
       '',
-      `Wrap the config in ${config ?? 'next.config.mjs'} with withBundleWhy():`,
+      `Wrap the config in ${config ?? 'next.config.mjs'} with withBundleBlame():`,
       '',
-      "  import { withBundleWhy } from '@ulvidev/bundle-why/next';",
-      '  export default withBundleWhy({ /* your config */ });',
+      "  import { withBundleBlame } from 'bundle-blame/next';",
+      '  export default withBundleBlame({ /* your config */ });',
     );
   }
   lines.push('', `${wrapped ? 'Build' : 'Then build'} with webpack and stats:`, '', NEXT_BUILD_WITH_STATS);
@@ -56,18 +56,18 @@ function nextAdvice(cwd: string): string {
 function pluginAdvice(cwd: string, tool: 'Vite' | 'Rollup', configs: readonly string[]): string {
   const config = firstExisting(cwd, configs);
   const fallback = tool === 'Vite' ? 'vite.config.js' : 'rollup.config.js';
-  const lines = [`This is a ${tool} project, but bundle-why.json does not exist.`];
-  const hasPlugin = mentions(cwd, config, 'bundleWhy');
+  const lines = [`This is a ${tool} project, but bundle-blame.json does not exist.`];
+  const hasPlugin = mentions(cwd, config, 'bundleBlame');
   if (!hasPlugin) {
     lines.push(
       '',
       `Add the plugin to ${config ?? fallback}:`,
       '',
-      "  import { bundleWhy } from '@ulvidev/bundle-why/plugin';",
-      '  export default { plugins: [bundleWhy()] };',
+      "  import { bundleBlame } from 'bundle-blame/plugin';",
+      '  export default { plugins: [bundleBlame()] };',
     );
   }
-  lines.push('', `${hasPlugin ? 'Build' : 'Then build'} the project: the plugin writes bundle-why.json on every build.`);
+  lines.push('', `${hasPlugin ? 'Build' : 'Then build'} the project: the plugin writes bundle-blame.json on every build.`);
   return lines.join('\n');
 }
 
@@ -81,7 +81,7 @@ With the JavaScript API, pass metafile: true and save result.metafile as meta.js
 
 /**
  * Explains, for the project in `cwd`, why no bundle data was found and how to
- * produce it: a Turbopack build, a missing withBundleWhy() or bundleWhy(), or
+ * produce it: a Turbopack build, a missing withBundleBlame() or bundleBlame(), or
  * a missing esbuild metafile. Returns null when the bundler cannot be told.
  */
 export async function explainMissingInput(cwd: string): Promise<string | null> {

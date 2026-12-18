@@ -2,19 +2,19 @@ import { InputError } from '../core/errors.js';
 import { GRAPH_FORMAT, GRAPH_VERSION, type BundleGraph, type GraphModule } from '../core/graph.js';
 import { isObject, type Adapter } from './types.js';
 
-/** Reads the BundleGraph JSON written by the Vite/Rollup plugin (`bundle-why.json`). */
+/** Reads the BundleGraph JSON written by the Vite/Rollup plugin (`bundle-blame.json`). */
 export const graphAdapter: Adapter = {
-  name: 'bundle-why graph',
+  name: 'bundle-blame graph',
   detect: (json) => isObject(json) && json.format === GRAPH_FORMAT,
   toGraph: (json) => {
     const graph = json as Partial<BundleGraph>;
     if (graph.version !== GRAPH_VERSION) {
       throw new InputError(
-        `Unsupported bundle-why graph version ${String(graph.version)} (expected ${GRAPH_VERSION}). Update bundle-why or rebuild.`,
+        `Unsupported bundle-blame graph version ${String(graph.version)} (expected ${GRAPH_VERSION}). Update bundle-blame or rebuild.`,
       );
     }
     if (!Array.isArray(graph.modules)) {
-      throw new InputError('The bundle-why graph has no "modules" array.');
+      throw new InputError('The bundle-blame graph has no "modules" array.');
     }
     const modules: GraphModule[] = graph.modules.map((m) => ({
       id: String(m.id),

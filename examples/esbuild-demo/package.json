@@ -1,10 +1,10 @@
 {
-  "name": "bundle-why-esbuild-demo",
+  "name": "bundle-blame-esbuild-demo",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --splitting --format=esm --outdir=dist --metafile=meta.json",
-    "why": "bundle-why"
+    "why": "bundle-blame"
   },
   "dependencies": {
     "dayjs": "^1.11.23",
@@ -12,7 +12,7 @@
     "moment": "^2.31.0"
   },
   "devDependencies": {
-    "@ulvidev/bundle-why": "file:../..",
+    "bundle-blame": "file:../..",
     "esbuild": "^0.28.2"
   }
 }

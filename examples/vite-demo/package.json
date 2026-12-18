@@ -1,10 +1,10 @@
 {
-  "name": "bundle-why-vite-demo",
+  "name": "bundle-blame-vite-demo",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "why": "bundle-why"
+    "why": "bundle-blame"
   },
   "dependencies": {
     "dayjs": "^1.11.23",
@@ -12,7 +12,7 @@
     "moment": "^2.31.0"
   },
   "devDependencies": {
-    "@ulvidev/bundle-why": "file:../..",
+    "bundle-blame": "file:../..",
     "vite": "^8.4.2"
   }
 }

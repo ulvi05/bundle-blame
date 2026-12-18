@@ -1,9 +1,9 @@
 {
-  "name": "bundle-why-next-demo",
+  "name": "bundle-blame-next-demo",
   "private": true,
   "scripts": {
     "build": "next build --webpack",
-    "why": "bundle-why"
+    "why": "bundle-blame"
   },
   "dependencies": {
     "lodash": "^4.18.1",
@@ -14,6 +14,6 @@
     "react-icons": "^5.7.0"
   },
   "devDependencies": {
-    "@ulvidev/bundle-why": "file:../.."
+    "bundle-blame": "file:../.."
   }
 }

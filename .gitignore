@@ -4,6 +4,6 @@ dist/
 
 # Demo build output and bundle data
 examples/*/.next/
-examples/*/bundle-why.json
+examples/*/bundle-blame.json
 examples/*/meta.json
 examples/*/next-env.d.ts

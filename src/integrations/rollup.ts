@@ -4,7 +4,7 @@ import { createGraph, type BundleGraph, type GraphEntry, type GraphModule } from
 
 /*
  * Structural types for the Rollup/Vite plugin API this file uses, so
- * bundle-why does not depend on rollup, vite or rolldown. Hooks use method
+ * bundle-blame does not depend on rollup, vite or rolldown. Hooks use method
  * syntax, which keeps the plugin assignable to each bundler's Plugin type.
  */
 
@@ -36,14 +36,14 @@ export interface OutputAssetLike {
 
 export type OutputBundleLike = Record<string, OutputChunkLike | OutputAssetLike>;
 
-export interface BundleWhyOptions {
-  /** Where to write the graph, relative to the project root. Default: `bundle-why.json`. */
+export interface BundleBlameOptions {
+  /** Where to write the graph, relative to the project root. Default: `bundle-blame.json`. */
   fileName?: string;
   /** Also write the graph for Vite SSR builds (it would overwrite the client one). */
   includeSsr?: boolean;
 }
 
-export interface BundleWhyPlugin {
+export interface BundleBlamePlugin {
   name: string;
   apply: 'build';
   configResolved(config: { root: string; build?: { ssr?: unknown } }): void;
@@ -147,22 +147,22 @@ export function collectGraph(
 }
 
 /**
- * Vite and Rollup plugin that writes the module graph bundle-why reads.
+ * Vite and Rollup plugin that writes the module graph bundle-blame reads.
  * The file goes to the project root, not the output directory, so it is never deployed.
  *
  * ```js
  * // vite.config.js
- * import { bundleWhy } from '@ulvidev/bundle-why/plugin';
- * export default { plugins: [bundleWhy()] };
+ * import { bundleBlame } from 'bundle-blame/plugin';
+ * export default { plugins: [bundleBlame()] };
  * ```
  */
-export function bundleWhy(options: BundleWhyOptions = {}): BundleWhyPlugin {
+export function bundleBlame(options: BundleBlameOptions = {}): BundleBlamePlugin {
   let root = process.cwd();
   let bundler = 'rollup';
   let skip = false;
 
   return {
-    name: 'bundle-why',
+    name: 'bundle-blame',
     apply: 'build',
     // Only Vite calls this hook.
     configResolved(config) {
@@ -173,10 +173,10 @@ export function bundleWhy(options: BundleWhyOptions = {}): BundleWhyPlugin {
     writeBundle(_outputOptions, bundle) {
       if (skip) return;
       const graph = collectGraph(this, bundle, { root, bundler });
-      const file = path.resolve(root, options.fileName ?? 'bundle-why.json');
+      const file = path.resolve(root, options.fileName ?? 'bundle-blame.json');
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(graph));
-      console.log(`bundle-why: module graph written to ${toPosix(path.relative(root, file))}`);
+      console.log(`bundle-blame: module graph written to ${toPosix(path.relative(root, file))}`);
     },
   };
 }

@@ -10,7 +10,7 @@ import { mod } from '../helpers.js';
 let root: string;
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), 'bundle-why-scan-'));
+  root = await mkdtemp(join(tmpdir(), 'bundle-blame-scan-'));
   await mkdir(join(root, 'src', 'utils'), { recursive: true });
   await writeFile(join(root, 'src', 'utils', 'index.js'), "export * from './a';\nexport * from './b';\nexport { c } from './c';\n");
   await writeFile(join(root, 'src', 'page.jsx'), "import _ from 'lodash';\nexport default () => <div>{_.x}</div>;\n");
