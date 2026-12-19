@@ -73,7 +73,7 @@ Before saying a task is done: unit tests, e2e tests and type check must all pass
 - [ ] Unified real size: minified + gzip for every bundler
 - [x] Clear warning when the project uses Turbopack / no stats file is found (`src/diagnose.ts`; `withBundleBlame` skips itself when `process.env.TURBOPACK` is set, because Next 16 otherwise stops the build over the webpack config; Turbopack builds leave `.next/turbopack`)
 - [ ] `bundle-blame mcp` — read-only MCP server
-- [ ] CI mode: `--max 300kb`, fail the build when exceeded
-- [x] Publish to npm as **`bundle-blame`**. The project was first called `bundle-why`: npm rejected that name as too similar to the placeholder package `bundlewhy`, so `0.1.0` went out as `@ulvidev/bundle-why`, was unpublished, and everything was renamed to `bundle-blame` (`0.1.1`). The local folder is still `bundle-why`. `npx bundle-blame` does not work inside this repo itself (npx resolves the local package, which does not link its own bin); use `node dist/cli.js` here.
+- [x] CI mode: `--max 300kb`, fail the build when exceeded (`src/budget.ts`; compares `Report.totalSize`, so the limit is in the bundler's size kind)
+- [x] Publish to npm as **`bundle-blame`**. The project was first called `bundle-why`: npm rejected that name as too similar to the placeholder package `bundlewhy`, so `0.1.0` went out as `@ulvidev/bundle-why`, was unpublished, and everything was renamed to `bundle-blame` (`0.1.1`). `npx bundle-blame` does not work inside this repo itself (npx resolves the local package, which does not link its own bin); use `node dist/cli.js` here.
 - [ ] Turbopack support (last, hardest)
 
