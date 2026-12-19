@@ -3,7 +3,7 @@ import { advise } from './advice/advise.js';
 import { analyze, type Report } from './analyze.js';
 import { findProjectRoot, readNearestPackageJson } from './core/package-json.js';
 import { loadInput } from './load.js';
-import { resolvePreset } from './presets/index.js';
+import { resolvePreset, type Preset } from './presets/index.js';
 import { scanSources } from './scan/files.js';
 
 export interface RunOptions {
@@ -23,6 +23,8 @@ export interface RunResult {
   /** Name of the adapter that read it. */
   format: string;
   report: Report;
+  /** The preset that was used (picked by `auto` or named). */
+  preset: Preset;
 }
 
 /**
@@ -39,5 +41,5 @@ export async function runReport(cwd: string, options: RunOptions = {}): Promise<
   const root = findProjectRoot(dirname(loaded.file)) ?? cwd;
   const scans = await scanSources(loaded.graph, root);
   const report = advise(analyzed, scans, { root });
-  return { input: relative(cwd, loaded.file) || loaded.file, format: loaded.adapter.name, report };
+  return { input: relative(cwd, loaded.file) || loaded.file, format: loaded.adapter.name, report, preset };
 }

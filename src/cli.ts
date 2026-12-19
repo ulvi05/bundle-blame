@@ -1,5 +1,7 @@
 #!/usr/bin/env node
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { cac } from 'cac';
 import pc from 'picocolors';
 import { InputError } from './core/errors.js';
@@ -66,6 +68,23 @@ cli
       }
       process.exitCode = 1;
     }
+  });
+
+cli
+  .command('mcp', 'Start a read-only MCP server over stdio, for AI agents (Claude Code, Cursor, VS Code…)')
+  .option('--cwd <dir>', 'Project folder to read bundle data from (default: the current folder)')
+  .example('claude mcp add bundle-blame -- npx -y bundle-blame mcp')
+  .action(async (options: { cwd?: string }) => {
+    // Loaded only here, so the plain report does not pay for the MCP SDK.
+    const { startServer } = await import('./mcp/server.js');
+    const cwd = options.cwd ? resolve(String(options.cwd)) : process.cwd();
+    if (!existsSync(cwd)) {
+      // Stdout belongs to the protocol: errors go to stderr only.
+      console.error(pc.red('✖ ') + `--cwd folder not found: ${cwd}`);
+      process.exitCode = 1;
+      return;
+    }
+    await startServer(cwd, version);
   });
 
 cli.help();

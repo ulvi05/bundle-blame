@@ -17,7 +17,8 @@ function severity(size: number): string {
   return '🟡';
 }
 
-const SIZE_NOTES: Record<SizeKind, string> = {
+/** One sentence saying what the sizes in a report measure. */
+export const SIZE_NOTES: Record<SizeKind, string> = {
   stat: 'Sizes are webpack stat sizes: before minification and gzip.',
   rendered: 'Sizes are rendered sizes: after tree-shaking, before minification and gzip.',
   output: 'Sizes are bytes in the output files, before gzip.',

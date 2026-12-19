@@ -23,7 +23,8 @@
   },
   "files": [
     "dist"
-  ],  "engines": {
+  ],
+  "engines": {
     "node": ">=18"
   },
   "scripts": {
@@ -56,9 +57,11 @@
     "url": "https://github.com/ulvi05/bundle-blame/issues"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "cac": "^7.1.1",
     "es-module-lexer": "^2.3.2",
-    "picocolors": "^1.1.1"
+    "picocolors": "^1.1.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
