@@ -108,10 +108,37 @@ npx bundle-blame --json > report.json
 | `--preset <name>` | `auto` (default), `next` or `none` |
 | `--all` | also show the framework packages hidden by the preset |
 | `--json` | print the report as JSON |
+| `--max <size>` | exit with code 1 when the bundle is larger than `size` (`300kb`, `1.5mb`, or bytes); see [CI](#ci) |
 
 Without `[input]`, these files are tried in order: `.next/analyze/client-stats.json`, `bundle-blame.json`, `stats.json`, `dist/stats.json`, `build/stats.json`, `meta.json`, `metafile.json`, `dist/meta.json`, `dist/metafile.json`.
 
 If none is found, `bundle-blame` looks at the project and says what is missing: a Turbopack build, `withBundleBlame()` in `next.config`, `bundleBlame()` in the Vite or Rollup config, or an esbuild metafile.
+
+## CI
+
+Fail the build when the bundle grows past a limit:
+
+```bash
+npx bundle-blame --max 300kb
+```
+
+The full report is printed as usual, followed by one line:
+
+```
+✖ Bundle size 306.6 KB is over the --max limit of 300.0 KB by 6.6 KB (rendered size, before minification and gzip)
+```
+
+The exit code is 1 when the bundle is over the limit and 0 when it is within it, so the CI step fails or passes with it. The limit is compared with the bundle size in the report header. That size depends on the bundler (see [Reading the report](#reading-the-report)): webpack stat sizes, for example, are measured before minification, so choose the limit from what `bundle-blame` reports for your project, not from the size your browser downloads. With `--json`, the result is in the `budget` field.
+
+GitHub Actions, for a Next.js app:
+
+```yaml
+- run: npm ci
+- run: npx next build --webpack
+  env:
+    ANALYZE: 'true'
+- run: npx bundle-blame --max 300kb
+```
 
 ## Fix suggestions
 

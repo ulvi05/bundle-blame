@@ -10,7 +10,8 @@ import { findProjectRoot, readNearestPackageJson } from './core/package-json.js'
 import { loadInput } from './load.js';
 import { scanSources } from './scan/files.js';
 import { PRESET_NAMES, resolvePreset } from './presets/index.js';
-import { renderTerminal } from './report/terminal.js';
+import { formatBudget, renderTerminal } from './report/terminal.js';
+import { checkBudget, parseSize } from './budget.js';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json') as { version: string };
@@ -20,6 +21,7 @@ interface CliOptions {
   json?: boolean;
   all?: boolean;
   preset: string;
+  max?: string | number;
 }
 
 const cli = cac('bundle-blame');
@@ -30,7 +32,9 @@ cli
   .option('--json', 'Print the report as JSON')
   .option('--all', 'Include framework packages (next, react, react-dom…)')
   .option('--preset <name>', `Framework preset: ${PRESET_NAMES.join(', ')}`, { default: 'auto' })
+  .option('--max <size>', 'Exit with code 1 when the bundle is larger than this, e.g. 300kb (for CI)')
   .example('bundle-blame')
+  .example('bundle-blame --max 300kb')
   .example('bundle-blame .next/analyze/client-stats.json --top 20')
   .example('bundle-blame meta.json --json')
   .action(async (input: string | undefined, options: CliOptions) => {
@@ -39,6 +43,8 @@ cli
       if (!Number.isInteger(top) || top < 1) {
         throw new InputError(`--top must be a positive integer, got: ${options.top}`);
       }
+      // Validate the limit before the slow part, so a typo fails fast.
+      const max = options.max === undefined ? null : parseSize(String(options.max));
       const cwd = process.cwd();
       const loaded = await loadInput(input, cwd);
       const packageJson = await readNearestPackageJson(dirname(loaded.file));
@@ -50,13 +56,18 @@ cli
       const scans = await scanSources(loaded.graph, root);
       const report = advise(analyzed, scans, { root });
       const file = relative(cwd, loaded.file) || loaded.file;
+      const budget = max === null ? null : checkBudget(report, max);
 
       if (options.json) {
-        console.log(JSON.stringify({ input: file, format: loaded.adapter.name, ...report }, null, 2));
+        const json = { input: file, format: loaded.adapter.name, ...report, ...(budget ? { budget } : {}) };
+        console.log(JSON.stringify(json, null, 2));
       } else {
         console.log(pc.dim(`Reading ${file} (${loaded.adapter.name})\n`));
         console.log(renderTerminal(report));
+        if (budget) console.log(`\n${formatBudget(budget)}`);
       }
+      // The report is still printed in full; only the exit code tells CI to fail.
+      if (budget?.exceeded) process.exitCode = 1;
     } catch (err) {
       if (err instanceof InputError) {
         console.error(pc.red('✖ ') + err.message);

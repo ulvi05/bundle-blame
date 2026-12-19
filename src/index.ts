@@ -26,4 +26,6 @@ export { CANDIDATE_FILES, loadInput } from './load.js';
 export type { LoadedInput } from './load.js';
 export { defaultPreset, nextPreset, presets, resolvePreset } from './presets/index.js';
 export type { Preset, PresetContext } from './presets/index.js';
-export { renderTerminal } from './report/terminal.js';
+export { formatBudget, renderTerminal } from './report/terminal.js';
+export { checkBudget, parseSize } from './budget.js';
+export type { BudgetResult } from './budget.js';

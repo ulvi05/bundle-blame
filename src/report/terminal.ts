@@ -1,6 +1,7 @@
 import pc from 'picocolors';
 import type { PackageReport, Report } from '../analyze.js';
 import type { Suggestion } from '../advice/types.js';
+import type { BudgetResult } from '../budget.js';
 import type { SizeKind } from '../core/graph.js';
 
 export function formatBytes(bytes: number): string {
@@ -58,6 +59,24 @@ function formatPackage(p: PackageReport, index: number, nameWidth: number, entri
     for (const line of formatSuggestion(s)) lines.push(`       ${line}`);
   }
   return lines.join('\n');
+}
+
+const SIZE_KIND_SHORT: Record<SizeKind, string> = {
+  stat: 'webpack stat size, before minification and gzip',
+  rendered: 'rendered size, before minification and gzip',
+  output: 'output file size, before gzip',
+};
+
+/** One line for `--max`: within the limit, or over it and by how much. */
+export function formatBudget(result: BudgetResult): string {
+  const size = formatBytes(result.size);
+  const max = formatBytes(result.max);
+  const kind = pc.dim(`(${SIZE_KIND_SHORT[result.sizeKind]})`);
+  if (!result.exceeded) {
+    return `${pc.green('✔')} Bundle size ${size} is within the --max limit of ${max} ${kind}`;
+  }
+  const over = formatBytes(result.size - result.max);
+  return `${pc.red('✖')} Bundle size ${pc.bold(size)} is over the --max limit of ${max} by ${over} ${kind}`;
 }
 
 export function renderTerminal(report: Report): string {
