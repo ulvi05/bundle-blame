@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `--max <size>` for CI: prints whether the bundle is within the limit (`300kb`, `1.5mb` or bytes) and exits with code 1 when it is over. With `--json`, the result is in the `budget` field.
+
 ## 0.1.1
 
 - **Renamed to `bundle-blame`.** `0.1.0` was published as `@ulvidev/bundle-why` and has been removed. Everything now uses the new name: the package and command `bundle-blame`, `bundle-blame/next` with `withBundleBlame()`, `bundle-blame/plugin` with `bundleBlame()`, and the `bundle-blame.json` data file.

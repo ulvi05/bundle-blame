@@ -51,12 +51,15 @@ export function buildDemo(name: string, options: BuildOptions): string {
 }
 
 /** Runs the built CLI where it is expected to fail, and returns its exit code and stderr. */
-export function runCliFailure(cwd: string, args: string[] = []): { status: number | null; stderr: string } {
+export function runCliFailure(
+  cwd: string,
+  args: string[] = [],
+): { status: number | null; stdout: string; stderr: string } {
   try {
     execFileSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, NO_COLOR: '1' } });
   } catch (err) {
-    const { status, stderr } = err as { status: number | null; stderr?: string };
-    return { status, stderr: stderr ?? '' };
+    const { status, stdout, stderr } = err as { status: number | null; stdout?: string; stderr?: string };
+    return { status, stdout: stdout ?? '', stderr: stderr ?? '' };
   }
   throw new Error(`bundle-blame was expected to fail in ${cwd}`);
 }

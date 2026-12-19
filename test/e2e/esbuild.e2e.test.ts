@@ -1,12 +1,31 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildDemo, packageNamed, runCli, suggestionsOf, type CliReport } from './helpers.js';
+import { buildDemo, packageNamed, runCli, runCliFailure, suggestionsOf, type CliReport } from './helpers.js';
 
 describe('esbuild demo', () => {
+  let dir: string;
   let report: CliReport;
 
   beforeAll(() => {
-    const dir = buildDemo('esbuild-demo', { outputs: ['meta.json', 'dist'] });
+    dir = buildDemo('esbuild-demo', { outputs: ['meta.json', 'dist'] });
     report = runCli(dir);
+  });
+
+  it('--max: exits with code 1 when the bundle is over the limit, after the full report', () => {
+    const { status, stdout } = runCliFailure(dir, ['--max', '1kb']);
+    expect(status).toBe(1);
+    expect(stdout).toContain('lodash');
+    expect(stdout).toMatch(/✖ Bundle size [\d.]+ KB is over the --max limit of 1\.0 KB by [\d.]+ KB \(output file size/);
+  });
+
+  it('--max: exits with code 0 and reports the budget in JSON when within the limit', () => {
+    const within = runCli(dir, ['--max', '10mb']) as CliReport & { budget: unknown };
+    expect(within.budget).toEqual({ max: 10 * 1024 * 1024, size: report.totalSize, sizeKind: 'output', exceeded: false });
+  });
+
+  it('--max: rejects a size it cannot read', () => {
+    const { status, stderr } = runCliFailure(dir, ['--max', 'big']);
+    expect(status).toBe(1);
+    expect(stderr).toContain('--max must be a size such as 300kb');
   });
 
   it('finds meta.json and reads it as an esbuild metafile', () => {
