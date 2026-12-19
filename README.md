@@ -110,6 +110,8 @@ npx bundle-blame --json > report.json
 | `--json` | print the report as JSON |
 | `--max <size>` | exit with code 1 when the bundle is larger than `size` (`300kb`, `1.5mb`, or bytes); see [CI](#ci) |
 
+`bundle-blame mcp [--cwd <dir>]` starts the [MCP server](#mcp-server) instead of printing a report.
+
 Without `[input]`, these files are tried in order: `.next/analyze/client-stats.json`, `bundle-blame.json`, `stats.json`, `dist/stats.json`, `build/stats.json`, `meta.json`, `metafile.json`, `dist/meta.json`, `dist/metafile.json`.
 
 If none is found, `bundle-blame` looks at the project and says what is missing: a Turbopack build, `withBundleBlame()` in `next.config`, `bundleBlame()` in the Vite or Rollup config, or an esbuild metafile.
@@ -139,6 +141,48 @@ GitHub Actions, for a Next.js app:
     ANALYZE: 'true'
 - run: npx bundle-blame --max 300kb
 ```
+
+## MCP server
+
+`bundle-blame mcp` lets an AI agent (Claude Code, Cursor, VS Code, Claude Desktop, …) answer questions like *"why is my bundle big?"*, *"what makes /dashboard heavy?"* or *"who pulls in moment?"* from your real bundle data, instead of guessing.
+
+```
+your build ──▶ stats.json / meta.json / bundle-blame.json
+                                │  (read on every call)
+AI client ◀──stdio / MCP──▶ bundle-blame mcp
+```
+
+The server only reads: it never runs a build and never changes a file. Build your app with bundle data first (see [Generate the bundle data](#generate-the-bundle-data)); after a new build, the next question sees the new data.
+
+**Claude Code**
+
+```bash
+claude mcp add bundle-blame -- npx -y bundle-blame mcp
+```
+
+**Cursor, Claude Desktop and other clients that use `mcpServers` JSON**
+
+```json
+{
+  "mcpServers": {
+    "bundle-blame": {
+      "command": "npx",
+      "args": ["-y", "bundle-blame", "mcp"]
+    }
+  }
+}
+```
+
+The project folder is the folder the client starts the server in. To point it at another one, add `--cwd <dir>`: `"args": ["-y", "bundle-blame", "mcp", "--cwd", "/path/to/app"]`.
+
+| Tool | Answers |
+| --- | --- |
+| `get_report` | the heaviest packages with chains and fixes (same as `--json`) |
+| `explain_package` | why one package is in the bundle, wherever it ranks |
+| `get_entry` | which packages one page or entry pulls in |
+| `check_budget` | whether the bundle is within a size limit (same as `--max`) |
+
+Every result says which size kind its numbers are. See [docs/mcp.md](docs/mcp.md) for the tool parameters and example questions.
 
 ## Fix suggestions
 
@@ -188,6 +232,14 @@ const preset = resolvePreset('auto', { graph, packageJson: null });
 const report = advise(analyze(graph, { top: 5, preset }), await scanSources(graph, root), { root });
 
 for (const p of report.packages) console.log(p.name, p.size, p.chain, p.suggestions);
+```
+
+Or run the whole pipeline the CLI runs, in one call:
+
+```js
+import { runReport } from 'bundle-blame';
+
+const { input, format, report } = await runReport(process.cwd(), { top: 5 });
 ```
 
 Every adapter produces the same `BundleGraph`: `modules` (`id`, `name`, `path`, `size`, `importers`, `entries`) and `entries`. The Vite plugin writes this format directly.
@@ -242,6 +294,7 @@ npm run build       # dist/ and dist/types/
 - **Sizes are not gzip sizes**, and they differ between bundlers (see [Reading the report](#reading-the-report)).
 - **Savings are estimates** from a fixed ratio per rule, not measured.
 - **Import scanning is static and ES-module only.** CommonJS `require()` calls are not read. When a file cannot be parsed whole (JSX, TypeScript), only its import header is read, so dynamic `import()` calls in the body of such files are missed.
+- **The MCP server reads the last build only.** It cannot build your app, so its answers are as fresh as your bundle data. In a project folder with a file named `mcp`, `bundle-blame mcp` still starts the server; pass that file as `./mcp` to get its report.
 - **Only a few packages have rules** so far. More rules are welcome in `src/rules/rules.json`.
 
 ## License
