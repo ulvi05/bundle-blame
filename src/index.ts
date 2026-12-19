@@ -29,3 +29,5 @@ export type { Preset, PresetContext } from './presets/index.js';
 export { formatBudget, renderTerminal } from './report/terminal.js';
 export { checkBudget, parseSize } from './budget.js';
 export type { BudgetResult } from './budget.js';
+export { runReport } from './run.js';
+export type { RunOptions, RunResult } from './run.js';

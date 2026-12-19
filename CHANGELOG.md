@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `bundle-blame mcp`: a read-only MCP server for AI agents, with the tools `get_report`, `explain_package`, `get_entry` and `check_budget`. See `docs/mcp.md`.
+- `runReport()` in the library API: the whole pipeline the CLI runs, in one call.
 - `--max <size>` for CI: prints whether the bundle is within the limit (`300kb`, `1.5mb` or bytes) and exits with code 1 when it is over. With `--json`, the result is in the `budget` field.
 
 ## 0.1.1

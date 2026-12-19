@@ -36,7 +36,9 @@ bundle-blame.json     ──▶  (Vite/Rollup plugin)    ─┘          │
 - `src/graph/chain.ts` — shortest path from an entry/page to a package.
 - `src/analyze.ts` — groups modules into packages, ranks them, links them to pages.
 - `src/report/terminal.ts` — coloured terminal output.
-- `src/cli.ts` — CLI (`[stats]`, `--top`, `--json`, `--all`, `--preset`). Finds the input file itself and detects the format by **content**, not file name.
+- `src/run.ts` — `runReport()`: load → preset → analyze → advise; shared by the CLI and the MCP server.
+- `src/mcp/` — `tools.ts` (pure tool logic, throws `InputError`) and `server.ts` (SDK registration, stdio).
+- `src/cli.ts` — CLI (`[stats]`, `--top`, `--json`, `--all`, `--preset`, `--max`, and the `mcp` command). Finds the input file itself and detects the format by **content**, not file name.
 - Plugin exports:
   - `bundle-blame/plugin` — `bundleBlame()` for Vite and Rollup; writes `bundle-blame.json` to the project root (never into `dist/`).
   - `bundle-blame/next` — Next.js config helper; writes client stats when `ANALYZE=true`.
@@ -72,7 +74,7 @@ Before saying a task is done: unit tests, e2e tests and type check must all pass
 - [x] **Fix suggestions**: JSON rules in `src/rules/` (moment → dayjs, lodash → per-method import / lodash-es, axios → fetch, …) with estimated savings; detect bad import patterns (`import * as X`, barrel files, full lodash import) by reading source with `es-module-lexer`; show a `💡` line per package, with file and line where possible
 - [ ] Unified real size: minified + gzip for every bundler
 - [x] Clear warning when the project uses Turbopack / no stats file is found (`src/diagnose.ts`; `withBundleBlame` skips itself when `process.env.TURBOPACK` is set, because Next 16 otherwise stops the build over the webpack config; Turbopack builds leave `.next/turbopack`)
-- [ ] `bundle-blame mcp` — read-only MCP server
+- [x] `bundle-blame mcp` — read-only MCP server over stdio (`src/mcp/`; tools `get_report`, `explain_package`, `get_entry`, `check_budget`; SDK loaded lazily so the plain CLI does not pay for it; stdout is protocol-only)
 - [x] CI mode: `--max 300kb`, fail the build when exceeded (`src/budget.ts`; compares `Report.totalSize`, so the limit is in the bundler's size kind)
 - [x] Publish to npm as **`bundle-blame`**. The project was first called `bundle-why`: npm rejected that name as too similar to the placeholder package `bundlewhy`, so `0.1.0` went out as `@ulvidev/bundle-why`, was unpublished, and everything was renamed to `bundle-blame` (`0.1.1`). `npx bundle-blame` does not work inside this repo itself (npx resolves the local package, which does not link its own bin); use `node dist/cli.js` here.
 - [ ] Turbopack support (last, hardest)

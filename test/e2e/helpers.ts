@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { PackageReport, Report } from '../../src/analyze.js';
 
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const CLI = join(ROOT, 'dist', 'cli.js');
+export const CLI = join(ROOT, 'dist', 'cli.js');
 
 export function demoDir(name: string): string {
   return join(ROOT, 'examples', name);

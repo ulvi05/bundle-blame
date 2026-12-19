@@ -1,5 +1,16 @@
-import { beforeAll, describe, expect, it } from 'vitest';
-import { buildDemo, packageNamed, runCli, runCliFailure, suggestionsOf, type CliReport } from './helpers.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  CLI,
+  ROOT,
+  buildDemo,
+  packageNamed,
+  runCli,
+  runCliFailure,
+  suggestionsOf,
+  type CliReport,
+} from './helpers.js';
 
 describe('esbuild demo', () => {
   let dir: string;
@@ -59,5 +70,45 @@ describe('esbuild demo', () => {
       { kind: 'replace', file: 'src/components/DateCell.js', line: 1 },
     ]);
     expect(suggestionsOf(report, 'dayjs')).toEqual([]);
+  });
+
+  describe('bundle-blame mcp', () => {
+    const client = new Client({ name: 'e2e', version: '0.0.0' });
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const result = await client.callTool({ name, arguments: args });
+      const [content] = result.content as { text: string }[];
+      return { isError: result.isError === true, text: content!.text };
+    };
+
+    beforeAll(async () => {
+      // Started from another folder, so --cwd is what points it at the demo.
+      await client.connect(
+        new StdioClientTransport({ command: process.execPath, args: [CLI, 'mcp', '--cwd', dir], cwd: ROOT, stderr: 'pipe' }),
+      );
+    });
+    afterAll(() => client.close());
+
+    it('serves the four tools over stdio', async () => {
+      const { tools } = await client.listTools();
+      expect(tools.map((t) => t.name).sort()).toEqual(['check_budget', 'explain_package', 'get_entry', 'get_report']);
+    });
+
+    it('get_report returns the same report as --json', async () => {
+      const { isError, text } = await call('get_report', {});
+      expect(isError).toBe(false);
+      const json = JSON.parse(text) as CliReport;
+      expect(json).toMatchObject({ input: 'meta.json', sizeKind: 'output', totalSize: report.totalSize });
+      expect(json.packages).toEqual(report.packages);
+    });
+
+    it('explain_package gives the chain and the fix for one package', async () => {
+      const json = JSON.parse((await call('explain_package', { name: 'lodash' })).text);
+      expect(json.package.chain).toEqual(['src/main.js', 'src/components/Navbar.js', 'src/utils/helpers.js', 'lodash']);
+      expect(json.package.suggestions[0]).toMatchObject({ kind: 'narrow-import', file: 'src/utils/helpers.js', line: 2 });
+    });
+
+    it('check_budget reports an exceeded limit', async () => {
+      expect(JSON.parse((await call('check_budget', { max: '1kb' })).text)).toMatchObject({ exceeded: true });
+    });
   });
 });
