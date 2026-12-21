@@ -76,5 +76,6 @@ describe('loadInput without bundle data', () => {
   it('explains a Turbopack build instead of only listing file names', async () => {
     const dir = project({ 'package.json': pkg({ next: '^16.0.0' }), '.next/turbopack': '' });
     await expect(loadInput(undefined, dir)).rejects.toThrow(/No bundle data found[\s\S]*used Turbopack/);
+    await expect(loadInput(undefined, dir)).rejects.toThrow(/next analyze -o/);
   });
 });

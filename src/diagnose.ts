@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hasDependency, readNearestPackageJson } from './core/package-json.js';
+import { NEXT_ANALYZE } from './next-analyze.js';
 
 const NEXT_CONFIGS = ['next.config.ts', 'next.config.mjs', 'next.config.js', 'next.config.mts', 'next.config.cjs'];
 const VITE_CONFIGS = ['vite.config.ts', 'vite.config.mjs', 'vite.config.js', 'vite.config.mts', 'vite.config.cjs'];
@@ -29,11 +30,16 @@ function mentions(dir: string, file: string | null, text: string): boolean {
 function nextAdvice(cwd: string): string {
   const config = firstExisting(cwd, NEXT_CONFIGS);
   const lines: string[] = [];
+  const turbopack = existsSync(join(cwd, TURBOPACK_MARKER));
 
-  if (existsSync(join(cwd, TURBOPACK_MARKER))) {
+  if (turbopack) {
     lines.push(
-      'The last Next.js build used Turbopack, which does not write the webpack stats bundle-blame reads.',
-      '(Next.js 16 builds with Turbopack unless you pass --webpack.)',
+      'The last Next.js build used Turbopack, but there is no analysis of it.',
+      'bundle-blame reads Turbopack builds through the Next.js analyzer (Next.js 16.4 or later):',
+      '',
+      NEXT_ANALYZE,
+      '',
+      'Or use webpack instead.',
     );
   } else {
     lines.push('This is a Next.js project, but .next/analyze/client-stats.json does not exist.');
@@ -50,6 +56,7 @@ function nextAdvice(cwd: string): string {
     );
   }
   lines.push('', `${wrapped ? 'Build' : 'Then build'} with webpack and stats:`, '', NEXT_BUILD_WITH_STATS);
+  if (!turbopack) lines.push('', `With Turbopack (Next.js 16.4 or later), run instead:`, '', NEXT_ANALYZE);
   return lines.join('\n');
 }
 
@@ -81,7 +88,7 @@ With the JavaScript API, pass metafile: true and save result.metafile as meta.js
 
 /**
  * Explains, for the project in `cwd`, why no bundle data was found and how to
- * produce it: a Turbopack build, a missing withBundleBlame() or bundleBlame(), or
+ * produce it: a Turbopack build without an analysis, a missing withBundleBlame() or bundleBlame(), or
  * a missing esbuild metafile. Returns null when the bundler cannot be told.
  */
 export async function explainMissingInput(cwd: string): Promise<string | null> {

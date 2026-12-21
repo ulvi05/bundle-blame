@@ -58,8 +58,8 @@ export const STATS_OPTIONS = {
   chunkGroups: true,
 } as const;
 
-export const TURBOPACK_WARNING = `bundle-blame: this build uses Turbopack, which does not produce webpack stats, so no stats file is written.
-bundle-blame: build with webpack instead: ANALYZE=true next build --webpack`;
+export const TURBOPACK_WARNING = `bundle-blame: this build uses Turbopack, so withBundleBlame() writes no webpack stats.
+bundle-blame: after the build, run next analyze -o (Next.js 16.4+), then bundle-blame; or build with webpack: ANALYZE=true next build --webpack`;
 
 let turbopackWarned = false;
 
