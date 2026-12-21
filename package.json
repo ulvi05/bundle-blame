@@ -1,6 +1,6 @@
 {
   "name": "bundle-blame",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Explains why your bundle is big: the heaviest packages by gzip size, the import chain that pulls each one in, and how to fix it. Works with webpack, Next.js, Vite, Rollup and esbuild, from the CLI, in CI or through MCP.",
   "type": "module",
   "bin": {
