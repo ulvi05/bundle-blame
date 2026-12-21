@@ -1,5 +1,9 @@
 # bundle-blame
 
+[![npm](https://img.shields.io/npm/v/bundle-blame)](https://www.npmjs.com/package/bundle-blame)
+[![CI](https://github.com/ulvi05/bundle-blame/actions/workflows/ci.yml/badge.svg)](https://github.com/ulvi05/bundle-blame/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/bundle-blame)](LICENSE)
+
 **Why is your bundle so big?** `bundle-blame` finds the heaviest packages in your bundle, shows the import chain that pulled each one in, and tells you how to fix it.
 
 Works with **webpack, Next.js, Vite, Rollup and esbuild**.
@@ -25,7 +29,7 @@ ANALYZE=true npx next build --webpack
 npx bundle-blame
 ```
 
-To try it without installing, skip step 1: `npx bundle-blame` downloads it on the fly.
+Requires Node.js 20.19 or later. To try it without installing, skip step 1: `npx bundle-blame` downloads it on the fly.
 
 `bundle-blame` finds the bundle data file by itself and detects its format from the content.
 
@@ -290,6 +294,8 @@ cd examples/vite-demo && npm install && npm run build && npm run why
 ```
 
 ## Development
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add a fix rule or a bundler.
 
 ```bash
 npm install
