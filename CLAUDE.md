@@ -52,6 +52,9 @@ Check `package.json` for exact script names.
 - `npm test` — unit tests.
 - `npm run test:e2e` — installs, builds and runs the CLI in every demo under `examples/`.
 - Type check must stay clean.
+- `npm run demo:gif` — regenerates `docs/demo.gif` from the Next demo (`scripts/make-gif.mjs`; needs ffmpeg and Edge/Chrome).
+- CI (`.github/workflows/ci.yml`): typecheck + unit tests + build on Node 22 and 24; the built CLI on Node 20.19; e2e on Ubuntu (plus Windows on pushes to `main`).
+- Node versions: users need **20.19+** (`cac`), development needs **22.12+** (vitest, tsup). Keep `engines` and the CI smoke job in step.
 
 Before saying a task is done: unit tests, e2e tests and type check must all pass.
 
