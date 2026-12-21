@@ -25,7 +25,7 @@ ANALYZE=true npx next build --webpack
 npx bundle-blame
 ```
 
-To try it without installing, skip step 1: `npx bundle-blame` downloads it on the fly.
+Requires Node.js 20.19 or later. To try it without installing, skip step 1: `npx bundle-blame` downloads it on the fly.
 
 `bundle-blame` finds the bundle data file by itself and detects its format from the content.
 
