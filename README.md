@@ -297,6 +297,7 @@ npm test            # unit tests (vitest)
 npm run test:e2e    # installs and builds the three demos, then runs the CLI on them
 npm run typecheck
 npm run build       # dist/ and dist/types/
+npm run demo:gif    # docs/demo.gif from the Next demo (needs ffmpeg and Edge or Chrome)
 ```
 
 ## Limitations
