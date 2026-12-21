@@ -1,0 +1,39 @@
+name: Publish to GitHub Packages
+
+# The package is published to npmjs.com as `bundle-blame`. This mirrors a released
+# version to GitHub Packages as `@ulvi05/bundle-blame` (GitHub's npm registry only
+# takes scoped names), so it shows up on the repository page. npm users are not affected.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Git tag of the version to publish, e.g. v0.1.1
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Publish exactly the released code, never whatever is on main.
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: '@ulvi05'
+      - run: npm ci
+      - run: npm run build
+      - name: Use the scoped name GitHub Packages needs
+        run: npm pkg set name=@ulvi05/bundle-blame
+      - run: npm publish --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
