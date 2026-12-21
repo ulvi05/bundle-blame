@@ -5,10 +5,10 @@
 ## How it works
 
 - **Transport:** stdio. Standard output carries only MCP messages; errors at startup go to standard error.
-- **Read-only:** every tool reads the bundle data and your source files. None runs a build, installs anything or writes a file. All tools are marked `readOnlyHint: true`.
+- **Read-only:** every tool reads the bundle data and your source files. None runs a build, installs anything or writes a file. For a Turbopack build, the tools run your project's `next analyze export`, which only reads the saved analysis. All tools are marked `readOnlyHint: true`.
 - **Fresh on every call:** the bundle data is read again for each call, so a rebuild is picked up without restarting the server.
 - **Project folder:** the folder the client starts the server in, or `--cwd <dir>`. The `input` parameter of each tool is relative to it.
-- **Sizes:** every result starts with `bundler`, `sizeKind` and `sizeNote`. `sizeKind` is `gzip` (comparable across bundlers) when the output files are on disk; otherwise `sizeWarning` says why the sizes are the bundler's own (see [Reading the report](../README.md#reading-the-report)). Each package also has `outputSize`, its size on disk.
+- **Sizes:** every result starts with `bundler`, `sizeKind` and `sizeNote`. `sizeKind` is `gzip` (comparable across bundlers) when the output files are on disk; otherwise `sizeWarning` says why the sizes are the bundler's own (for Turbopack, `compressed`: its compressed size of each module) (see [Reading the report](../README.md#reading-the-report)). Each package also has `outputSize`, its size on disk.
 - **Errors:** when the server cannot answer (no bundle data, a Turbopack build, an unknown package or page), the tool result has `isError: true` and a message that says what is missing and how to fix it, the same message the CLI prints.
 
 ## Tools

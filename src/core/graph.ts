@@ -22,7 +22,12 @@ export type SizeKind =
    * Any bundler, after `measureOutputs()`: gzip size of the output files on disk,
    * shared out between their modules. The same for every bundler.
    */
-  | 'gzip';
+  | 'gzip'
+  /**
+   * Turbopack, when the output files are not on disk: its own compressed size of each
+   * module. Each module is compressed on its own, so this is a little above gzip.
+   */
+  | 'compressed';
 
 export interface GraphModule {
   /** Unique id within the graph. */
@@ -37,8 +42,16 @@ export interface GraphModule {
   importers: string[];
   /** Names of the entries whose output includes this module. */
   entries: string[];
-  /** Bytes in the output files on disk (minified when the build minifies); set by `measureOutputs()`. */
+  /**
+   * Bytes in the output files on disk (minified when the build minifies); set by
+   * `measureOutputs()`. With size kind `compressed`, the module's bytes in the output files.
+   */
   outputSize?: number;
+  /**
+   * The bundler's own compressed size of the module, when it reports one (Turbopack).
+   * Used by `measureOutputs()` when the output files are not on disk.
+   */
+  compressedSize?: number;
 }
 
 /** One JavaScript file the build wrote, and the modules in it. */

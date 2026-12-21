@@ -30,14 +30,16 @@ export function gzipSize(buffer: Buffer): number {
   return gzipSync(buffer, { level: 9 }).length;
 }
 
-const RAW_NAMES: Record<Exclude<SizeKind, 'gzip'>, string> = {
+const RAW_NAMES: Record<Exclude<SizeKind, 'gzip' | 'compressed'>, string> = {
   stat: 'webpack stat sizes',
   rendered: 'rendered sizes',
   output: 'output sizes',
 };
 
 function rawName(kind: SizeKind): string {
-  return kind === 'gzip' ? 'gzip sizes' : RAW_NAMES[kind];
+  if (kind === 'gzip') return 'gzip sizes';
+  if (kind === 'compressed') return 'compressed sizes';
+  return RAW_NAMES[kind];
 }
 
 /** Folders the output paths may be relative to, most likely first. */
@@ -77,7 +79,7 @@ export function measureOutputs(graph: BundleGraph, options: MeasureOptions): Mea
     warning: `${reason}, so sizes are ${rawName(graph.sizeKind)}, not gzip.`,
   });
 
-  if (graph.sizeKind === 'gzip') return { graph, warning: null };
+  if (graph.sizeKind === 'gzip' || graph.sizeKind === 'compressed') return { graph, warning: null };
   const outputs = graph.outputs ?? [];
   if (outputs.length === 0) {
     return keep(
@@ -94,7 +96,9 @@ export function measureOutputs(graph: BundleGraph, options: MeasureOptions): Mea
     if (contents) break;
   }
   if (!contents) {
-    return keep(`The output files are not on disk (looked for ${files[0]}); rebuild, then run bundle-blame again`);
+    const missing = `The output files are not on disk (looked for ${files[0]})`;
+    if (graph.modules.some((m) => m.compressedSize !== undefined)) return useCompressedSizes(graph, missing);
+    return keep(`${missing}; rebuild, then run bundle-blame again`);
   }
 
   const known = new Set(graph.modules.map((m) => m.id));
@@ -135,4 +139,18 @@ export function measureOutputs(graph: BundleGraph, options: MeasureOptions): Mea
     outputSize: Math.round(onDisk.get(m.id) ?? 0),
   }));
   return { graph: { ...graph, sizeKind: 'gzip', modules: [...modules, ...unattributed] }, warning: null };
+}
+
+/**
+ * Without the output files, the bundler's own per-module compressed sizes are the
+ * next best thing (Turbopack reports them). Each module is compressed on its own,
+ * so the total is a little above the gzip size of the whole files.
+ */
+function useCompressedSizes(graph: BundleGraph, missing: string): MeasureResult {
+  const modules = graph.modules.map((m) => ({ ...m, size: m.compressedSize ?? 0, outputSize: m.size }));
+  const rebuild = graph.bundler === 'turbopack' ? 'run next build' : 'rebuild';
+  return {
+    graph: { ...graph, sizeKind: 'compressed', modules },
+    warning: `${missing}, so sizes are compressed sizes, not gzip; ${rebuild}, then run bundle-blame again, for gzip sizes.`,
+  };
 }

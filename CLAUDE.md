@@ -9,7 +9,7 @@
 
 Existing tools (`webpack-bundle-analyzer`, `@next/bundle-analyzer`, `source-map-explorer`) only draw treemaps. Our difference is **chain + explanation + fix**.
 
-It is bundler-agnostic: webpack (incl. Next.js), Vite/Rollup and esbuild are supported.
+It is bundler-agnostic: webpack (incl. Next.js), Next.js Turbopack, Vite/Rollup and esbuild are supported.
 
 ## Communication
 
@@ -24,7 +24,8 @@ It is bundler-agnostic: webpack (incl. Next.js), Vite/Rollup and esbuild are sup
 bundler output                adapters                 core
 ──────────────                ────────                 ────
 webpack stats.json  ──▶  src/adapters/webpack.ts ─┐
-esbuild metafile    ──▶  src/adapters/esbuild.ts ─┼──▶ src/core/graph.ts (shared graph)
+esbuild metafile    ──▶  src/adapters/esbuild.ts ─┤
+next analyze export ──▶  src/adapters/turbopack.ts┼──▶ src/core/graph.ts (shared graph)
 bundle-blame.json     ──▶  (Vite/Rollup plugin)    ─┘          │
                                                              ▼
                               presets (src/presets/next.ts) ─▶ analyze → chain → report
@@ -33,7 +34,8 @@ bundle-blame.json     ──▶  (Vite/Rollup plugin)    ─┘          │
 - `src/core/graph.ts` — shared, bundler-independent graph: modules, sizes, importers, entries, the **size kind** (what stage the size was measured at), and the JavaScript output files with the modules in each (`outputs`, format v2).
 - `src/core/measure.ts` — `measureOutputs()`: reads the output files, gzips them (level 9) and shares size on disk and gzip size out between modules by their bundler size. Size kind becomes `gzip`; if the files are missing, the graph is kept and `Report.sizeWarning` says why.
 - `src/adapters/*` — one per bundler; converts its output into the shared graph. Adapters must not contain analysis logic.
-- `src/presets/next.ts` — Next.js specifics (route/layout entries shown as `/ (layout)`, hiding `_not-found`, `_global-error`, loaders). Auto-enabled when the project depends on `next`; overridable with `--preset`.
+- `src/adapters/turbopack.ts` + `src/next-analyze.ts` — Turbopack: `load.ts` runs the project's own `next analyze export` (Next ≥16.4) on `.next/diagnostics/analyze` (written by `next analyze -o`) when it is newer than the webpack stats, and parses the JSON Lines. Client parts only (`[client-fs]/_next/…` → `<distDir>/static/…`); every layer of a file (rsc, proxy, client, ssr) gets the same name so chains collapse. Without the chunk files (`next analyze` does not write them; `next build` does) sizes fall back to Turbopack's per-module `compressed_size` (size kind `compressed`, ~5% above gzip).
+- `src/presets/next.ts` — Next.js specifics (route/layout entries shown as `/ (layout)`, hiding `_not-found`, `_global-error`, loaders and Turbopack route templates). Auto-enabled when the project depends on `next`; overridable with `--preset`.
 - `src/graph/chain.ts` — shortest path from an entry/page to a package.
 - `src/analyze.ts` — groups modules into packages, ranks them, links them to pages.
 - `src/report/terminal.ts` — coloured terminal output.
@@ -67,7 +69,9 @@ Before saying a task is done: unit tests, e2e tests and type check must all pass
 - webpack writes modules inside concatenated modules with empty `reasons`; they must be attached to their parent concatenated module, not treated as entries.
 - Newer webpack prefixes module identifiers with `javascript/esm|`; strip it, otherwise packages like `@swc/helpers` are not recognised.
 - Vite internal virtual modules (`\0vite/preload-helper`) are not packages.
-- Next.js 16 needs `next build --webpack`; Turbopack does not produce webpack stats.
+- Next.js 16 builds with Turbopack by default; `withBundleBlame` (webpack stats) needs `next build --webpack`. Turbopack goes through `next analyze` instead.
+- `.next/package.json` (`{"type":"commonjs"}`) is found before the project's own; presets must also recognise Next from module paths, which for Turbopack have no leading `/`.
+- A stale `node_modules/.vitest-cache` can make every test file fail with "Cannot read properties of undefined (reading 'config')": run `npx vitest --clearCache`.
 - The bundlers' own sizes are **not comparable** (same lodash: ~533 KB webpack, ~177 KB Vite, ~71 KB minified esbuild); gzip sizes from `measure.ts` are (~24.5–27 KB in all three demos, checked by e2e via `LODASH_GZIP_RANGE`). The report must always say which size kind is shown, and warn when it fell back to the bundler's own.
 
 ## Roadmap
@@ -81,5 +85,5 @@ Before saying a task is done: unit tests, e2e tests and type check must all pass
 - [x] `bundle-blame mcp` — read-only MCP server over stdio (`src/mcp/`; tools `get_report`, `explain_package`, `get_entry`, `check_budget`; SDK loaded lazily so the plain CLI does not pay for it; stdout is protocol-only)
 - [x] CI mode: `--max 300kb`, fail the build when exceeded (`src/budget.ts`; compares `Report.totalSize`: gzip, unless the output files were missing)
 - [x] Publish to npm as **`bundle-blame`**. The project was first called `bundle-why`: npm rejected that name as too similar to the placeholder package `bundlewhy`, so `0.1.0` went out as `@ulvidev/bundle-why`, was unpublished, and everything was renamed to `bundle-blame` (`0.1.1`). `npx bundle-blame` does not work inside this repo itself (npx resolves the local package, which does not link its own bin); use `node dist/cli.js` here.
-- [ ] Turbopack support (last, hardest)
+- [x] Turbopack support: `next analyze export` (Next ≥16.4), client bundle, gzip from `next build` output
 

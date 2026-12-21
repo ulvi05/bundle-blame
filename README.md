@@ -6,7 +6,7 @@
 
 **Why is your bundle so big?** `bundle-blame` finds the heaviest packages in your bundle, shows the import chain that pulled each one in, and tells you how to fix it.
 
-Works with **webpack, Next.js, Vite, Rollup and esbuild**.
+Works with **webpack, Next.js (webpack and Turbopack), Vite, Rollup and esbuild**.
 
 ![bundle-blame explaining a Next.js bundle: react-icons, lodash and moment, each with its import chain and a fix suggestion](https://raw.githubusercontent.com/ulvi05/bundle-blame/main/docs/demo.gif)
 
@@ -36,7 +36,24 @@ Requires Node.js 20.19 or later. To try it without installing, skip step 1: `npx
 ## Generate the bundle data
 
 <details open>
-<summary><b>Next.js</b></summary>
+<summary><b>Next.js with Turbopack</b> (Next.js 16.4 or later)</summary>
+
+No config change is needed:
+
+```bash
+npx next build        # the output files, for gzip sizes
+npx next analyze -o   # saves an analysis of the build in .next/diagnostics/analyze
+npx bundle-blame
+```
+
+`bundle-blame` runs `next analyze export` with your project's Next.js to read the analysis. It covers the code that reaches the browser, from server components through client components to packages.
+
+Run `next build` before `next analyze`: the analysis does not write the chunk files that gzip sizes are measured from. Without them, the report shows Turbopack's own compressed size of each module, a little above gzip (see [Reading the report](#reading-the-report)).
+
+</details>
+
+<details>
+<summary><b>Next.js with webpack</b></summary>
 
 ```js
 // next.config.mjs
@@ -54,7 +71,7 @@ $env:ANALYZE="true"; npx next build --webpack    # Windows PowerShell
 
 The stats file is written to `.next/analyze/client-stats.json`. Without `ANALYZE=true` (or `BUNDLE_BLAME=true`), your config is not changed.
 
-> Next 16 builds with Turbopack by default, and Turbopack does not produce webpack stats. That is why `--webpack` is needed. If you forget it, the build still succeeds, `withBundleBlame` prints a warning, and `bundle-blame` tells you how to rebuild.
+> Next 16 builds with Turbopack by default, and Turbopack does not produce webpack stats. That is why `--webpack` is needed here. If you forget it, the build still succeeds, `withBundleBlame` prints a warning, and `bundle-blame` tells you what to run.
 
 </details>
 
@@ -107,7 +124,7 @@ npx bundle-blame --json > report.json
 ```
 | Option | Description |
 | --- | --- |
-| `[input]` | a webpack stats file, an esbuild metafile or `bundle-blame.json` |
+| `[input]` | a webpack stats file, an esbuild metafile, `bundle-blame.json`, a Next.js analysis folder or a saved `next analyze export` (JSON Lines) |
 | `--top <n>` | how many packages to show (default: 10) |
 | `--preset <name>` | `auto` (default), `next` or `none` |
 | `--all` | also show the framework packages hidden by the preset |
@@ -117,9 +134,9 @@ npx bundle-blame --json > report.json
 
 `bundle-blame mcp [--cwd <dir>]` starts the [MCP server](#mcp-server) instead of printing a report.
 
-Without `[input]`, these files are tried in order: `.next/analyze/client-stats.json`, `bundle-blame.json`, `stats.json`, `dist/stats.json`, `build/stats.json`, `meta.json`, `metafile.json`, `dist/meta.json`, `dist/metafile.json`.
+Without `[input]`, a Next.js analysis in `.next/diagnostics/analyze` is read when it is newer than `.next/analyze/client-stats.json`. Otherwise these files are tried in order: `.next/analyze/client-stats.json`, `bundle-blame.json`, `stats.json`, `dist/stats.json`, `build/stats.json`, `meta.json`, `metafile.json`, `dist/meta.json`, `dist/metafile.json`.
 
-If none is found, `bundle-blame` looks at the project and says what is missing: a Turbopack build, `withBundleBlame()` in `next.config`, `bundleBlame()` in the Vite or Rollup config, or an esbuild metafile.
+If none is found, `bundle-blame` looks at the project and says what is missing: a Turbopack build without an analysis, `withBundleBlame()` in `next.config`, `bundleBlame()` in the Vite or Rollup config, or an esbuild metafile.
 
 ## CI
 
@@ -227,13 +244,14 @@ The bundlers' own sizes are measured at different stages and cannot be compared.
 | webpack / Next.js | 533 KB (stat size, before minification) | 24.5 KB |
 | Vite / Rollup | 177 KB (rendered size, before minification) | 26.9 KB |
 | esbuild | 71 KB (bytes in the output, minified) | 24.7 KB |
+| Next.js Turbopack | 68 KB (bytes in the output, minified) | 24.6 KB |
 
-If the output files are not on disk (deleted, or the bundle data is from another build), the report shows the bundler's own sizes and a `⚠` line that says why. `--raw` shows them on purpose.
+If the output files are not on disk (deleted, or the bundle data is from another build), the report shows the bundler's own sizes and a `⚠` line that says why. `--raw` shows them on purpose. For Turbopack, the fallback is Turbopack's compressed size of each module (size kind `compressed`): each module is compressed on its own, so it reads about 5% above gzip of the whole files.
 
 **Presets.** When `package.json` depends on `next` (or Next modules appear in the graph), the `next` preset turns on by itself. It:
 
-- shows entries as routes (`app/(admin)/dashboard/page` → `/dashboard`, `app/layout` → `/ (layout)`);
-- hides Next's loader modules and its internal pages (`_not-found`, `_global-error`);
+- shows entries as routes (`app/(admin)/dashboard/page` → `/dashboard`, `app/layout` → `/ (layout)`); Turbopack names them by route already;
+- hides Next's loader modules, Turbopack's route templates and Next's internal pages (`_not-found`, `_global-error`);
 - hides the framework packages `next`, `react`, `react-dom`, `scheduler` and `styled-jsx` (show them with `--all`).
 
 ## Programmatic use
@@ -262,8 +280,9 @@ Every adapter produces the same `BundleGraph`: `modules` (`id`, `name`, `path`, 
 ## How it works
 
 ```
-webpack stats.json ─┐                              output files (gzip)
-esbuild metafile   ─┼─▶ adapters ─▶ BundleGraph ─▶ measure ─▶ analyze ─▶ advise ─▶ terminal / JSON
+webpack stats.json   ─┐                              output files (gzip)
+esbuild metafile     ─┤
+next analyze export  ─┼─▶ adapters ─▶ BundleGraph ─▶ measure ─▶ analyze ─▶ advise ─▶ terminal / JSON
 bundle-blame.json    ─┘                 (presets)                  ▲
                                                                  │
                                                 your source files (import scan)
@@ -271,7 +290,7 @@ bundle-blame.json    ─┘                 (presets)                  ▲
 
 ```
 src/
-├── adapters/      webpack stats, esbuild metafile, bundle-blame.json → BundleGraph
+├── adapters/      webpack stats, esbuild metafile, Turbopack analysis, bundle-blame.json → BundleGraph
 ├── core/          bundler-independent graph, gzip measurement, chain search (BFS), package names
 ├── presets/       framework knowledge (next)
 ├── rules/         fix rules (rules.json) and their validation
@@ -280,13 +299,14 @@ src/
 ├── report/        terminal output
 ├── integrations/  bundle-blame/next (withBundleBlame), bundle-blame/plugin (Vite/Rollup)
 ├── load.ts        finds the input file and picks the adapter
+├── next-analyze.ts runs next analyze export for Turbopack builds
 ├── analyze.ts     groups modules into packages, ranks them, builds chains
 └── cli.ts
 ```
 
 ## Demos
 
-`examples/` has a small project for each bundler: `next-demo`, `vite-demo` and `esbuild-demo`. All of them import the whole of `lodash` and `moment`. The Vite and esbuild demos also lazy-load `dayjs`, and the Next demo has a namespace import of `react-icons`.
+`examples/` has a small project for each bundler: `next-demo`, `vite-demo` and `esbuild-demo`. All of them import the whole of `lodash` and `moment`. The Vite and esbuild demos also lazy-load `dayjs`, and the Next demo has a namespace import of `react-icons`. The e2e tests build the Next demo twice, with webpack and with Turbopack.
 
 ```bash
 npm run build
@@ -308,7 +328,7 @@ npm run demo:gif    # docs/demo.gif from the Next demo (needs ffmpeg and Edge or
 
 ## Limitations
 
-- **Turbopack is not supported** yet: it does not produce a stats file. Use `next build --webpack`.
+- **Turbopack needs Next.js 16.4 or later**, for `next analyze export`. With Next.js 16.1–16.3, upgrade or build with webpack. Only the client bundle is read, and only analysis format (`schema_version`) 1; a newer format stops with an error until `bundle-blame` supports it.
 - **Package sizes are estimates.** The total gzip size is measured from the output files; each package's share of a file is split by its size in the bundler's stats. Only JavaScript is measured, not CSS.
 - **Gzip sizes need the output files on disk**, from the same build as the bundle data. Without them, sizes are the bundler's own (see [Reading the report](#reading-the-report)). A `bundle-blame.json` written by `bundle-blame` 0.1.x has no file list: rebuild once.
 - **Savings are estimates** from a fixed ratio per rule, not measured.

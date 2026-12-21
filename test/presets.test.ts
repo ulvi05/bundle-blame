@@ -21,6 +21,11 @@ describe('entryToRoute', () => {
     ['pages/about', '/about'],
     ['pages/_app', '_app'],
     ['main-app', null],
+    // Turbopack names entries by route.
+    ['/', '/'],
+    ['/blog/[slug]', '/blog/[slug]'],
+    ['/_not-found', null],
+    ['/_global-error', null],
   ])('%s → %s', (entry, route) => {
     expect(entryToRoute(entry)).toBe(route);
   });
@@ -37,6 +42,18 @@ describe('resolvePreset', () => {
   it('auto-selects next from the graph when no package.json is found', () => {
     const graph = createGraph('webpack', 'stat', [mod({ id: 'n', path: '/p/node_modules/next/dist/client/index.js' })], []);
     expect(resolvePreset('auto', { graph, packageJson: null }).name).toBe('next');
+  });
+
+  it('auto-selects next for Turbopack, whose paths are relative to the project', () => {
+    const graph = createGraph('turbopack', 'output', [mod({ id: 'n', path: 'node_modules/next/dist/client/index.js' })], []);
+    expect(resolvePreset('auto', { graph, packageJson: { type: 'commonjs' } as never }).name).toBe('next');
+  });
+
+  it('leaves the Turbopack route templates and client bootstrap out of chains', () => {
+    const next = resolvePreset('next', { graph: webpackGraph, packageJson: null });
+    expect(next.isTransparent(mod({ id: 't', path: 'node_modules/next/dist/esm/build/templates/app-page.js' }))).toBe(true);
+    expect(next.isTransparent(mod({ id: 'b', path: 'node_modules/next/dist/client/app-next-turbopack.js' }))).toBe(true);
+    expect(next.isTransparent(mod({ id: 'l', path: 'node_modules/next/dist/client/link.js' }))).toBe(false);
   });
 
   it('falls back to none for other projects and bundlers', () => {

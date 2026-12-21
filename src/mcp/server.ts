@@ -35,7 +35,7 @@ export function createServer(cwd: string, version: string): McpServer {
     {
       instructions:
         'bundle-blame explains why a JavaScript bundle is large, from the bundle data of the last build ' +
-        '(webpack/Next.js stats, Vite/Rollup bundle-blame.json, esbuild metafile). It never runs a build: ' +
+        '(webpack/Next.js stats, a Next.js Turbopack analysis, Vite/Rollup bundle-blame.json, esbuild metafile). It never runs a build: ' +
         'if the data is missing or stale, tell the user how to build it (tool errors say how). ' +
         'Sizes are gzip sizes of the output files (sizeKind "gzip") unless sizeWarning says why they are not; ' +
         'always say which size kind a number is (sizeKind/sizeNote).',
