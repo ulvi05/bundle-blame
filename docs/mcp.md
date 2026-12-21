@@ -8,7 +8,7 @@
 - **Read-only:** every tool reads the bundle data and your source files. None runs a build, installs anything or writes a file. All tools are marked `readOnlyHint: true`.
 - **Fresh on every call:** the bundle data is read again for each call, so a rebuild is picked up without restarting the server.
 - **Project folder:** the folder the client starts the server in, or `--cwd <dir>`. The `input` parameter of each tool is relative to it.
-- **Sizes:** every result starts with `bundler`, `sizeKind` and `sizeNote`. Sizes are not comparable across bundlers (see [Reading the report](../README.md#reading-the-report)).
+- **Sizes:** every result starts with `bundler`, `sizeKind` and `sizeNote`. `sizeKind` is `gzip` (comparable across bundlers) when the output files are on disk; otherwise `sizeWarning` says why the sizes are the bundler's own (see [Reading the report](../README.md#reading-the-report)). Each package also has `outputSize`, its size on disk.
 - **Errors:** when the server cannot answer (no bundle data, a Turbopack build, an unknown package or page), the tool result has `isError: true` and a message that says what is missing and how to fix it, the same message the CLI prints.
 
 ## Tools
@@ -44,11 +44,11 @@ The packages one page or entry pulls in, heaviest first. Package sizes are for t
 
 ### `check_budget`
 
-Whether the whole bundle is within a limit: `max`, `size`, `exceeded` and `overBy` (bytes). Same check as `bundle-blame --max`, in the bundler's size kind.
+Whether the whole bundle is within a limit: `max`, `size`, `exceeded` and `overBy` (bytes). Same check as `bundle-blame --max`: a gzip limit, unless `sizeWarning` says otherwise.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `max` | string | `300kb`, `1.5mb` or bytes; 1 KB = 1024 bytes |
+| `max` | string | gzip limit: `300kb`, `1.5mb` or bytes; 1 KB = 1024 bytes |
 
 ## Example questions
 

@@ -3,6 +3,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   CLI,
+  LODASH_GZIP_RANGE,
   ROOT,
   buildDemo,
   packageNamed,
@@ -25,12 +26,12 @@ describe('esbuild demo', () => {
     const { status, stdout } = runCliFailure(dir, ['--max', '1kb']);
     expect(status).toBe(1);
     expect(stdout).toContain('lodash');
-    expect(stdout).toMatch(/✖ Bundle size [\d.]+ KB is over the --max limit of 1\.0 KB by [\d.]+ KB \(output file size/);
+    expect(stdout).toMatch(/✖ Bundle size [\d.]+ KB is over the --max limit of 1\.0 KB by [\d.]+ KB \(gzip size of the output files/);
   });
 
   it('--max: exits with code 0 and reports the budget in JSON when within the limit', () => {
     const within = runCli(dir, ['--max', '10mb']) as CliReport & { budget: unknown };
-    expect(within.budget).toEqual({ max: 10 * 1024 * 1024, size: report.totalSize, sizeKind: 'output', exceeded: false });
+    expect(within.budget).toEqual({ max: 10 * 1024 * 1024, size: report.totalSize, sizeKind: 'gzip', exceeded: false });
   });
 
   it('--max: rejects a size it cannot read', () => {
@@ -41,7 +42,22 @@ describe('esbuild demo', () => {
 
   it('finds meta.json and reads it as an esbuild metafile', () => {
     expect(report).toMatchObject({ input: 'meta.json', format: 'esbuild metafile', bundler: 'esbuild', preset: 'none' });
-    expect(report.sizeKind).toBe('output');
+    expect(report.sizeKind).toBe('gzip');
+    expect(report.sizeWarning).toBeUndefined();
+  });
+
+  it('measures gzip sizes from the output files, comparable with the other bundlers', () => {
+    const lodash = packageNamed(report, 'lodash');
+    expect(lodash.size).toBeGreaterThan(LODASH_GZIP_RANGE[0]);
+    expect(lodash.size).toBeLessThan(LODASH_GZIP_RANGE[1]);
+    expect(lodash.outputSize).toBeGreaterThan(lodash.size);
+    expect(report.totalOutputSize).toBeGreaterThan(report.totalSize);
+  });
+
+  it('--raw keeps the bundler\'s own sizes', () => {
+    const raw = runCli(dir, ['--raw']);
+    expect(raw.sizeKind).toBe('output');
+    expect(raw.totalOutputSize).toBeUndefined();
   });
 
   it('ranks the heavy packages', () => {
@@ -97,7 +113,7 @@ describe('esbuild demo', () => {
       const { isError, text } = await call('get_report', {});
       expect(isError).toBe(false);
       const json = JSON.parse(text) as CliReport;
-      expect(json).toMatchObject({ input: 'meta.json', sizeKind: 'output', totalSize: report.totalSize });
+      expect(json).toMatchObject({ input: 'meta.json', sizeKind: 'gzip', totalSize: report.totalSize });
       expect(json.packages).toEqual(report.packages);
     });
 

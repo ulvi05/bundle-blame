@@ -1,6 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { createGraph, type BundleGraph, type GraphEntry, type GraphModule } from '../core/graph.js';
+import {
+  createGraph,
+  isJavaScriptFile,
+  type BundleGraph,
+  type GraphEntry,
+  type GraphModule,
+  type GraphOutput,
+} from '../core/graph.js';
 
 /*
  * Structural types for the Rollup/Vite plugin API this file uses, so
@@ -47,13 +54,15 @@ export interface BundleBlamePlugin {
   name: string;
   apply: 'build';
   configResolved(config: { root: string; build?: { ssr?: unknown } }): void;
-  writeBundle(this: PluginContextLike, outputOptions: unknown, bundle: OutputBundleLike): void;
+  writeBundle(this: PluginContextLike, outputOptions: { dir?: string; file?: string }, bundle: OutputBundleLike): void;
 }
 
 export interface CollectOptions {
   /** Project root; module names are shown relative to it. */
   root: string;
   bundler: string;
+  /** Folder the chunk files were written to, absolute or relative to `root`. */
+  outputDir?: string;
 }
 
 function toPosix(p: string): string {
@@ -83,7 +92,7 @@ function isChunk(output: OutputChunkLike | OutputAssetLike): output is OutputChu
 export function collectGraph(
   context: PluginContextLike,
   bundle: OutputBundleLike,
-  { root, bundler }: CollectOptions,
+  { root, bundler, outputDir }: CollectOptions,
 ): BundleGraph {
   const chunks = Object.values(bundle).filter(isChunk);
 
@@ -143,7 +152,15 @@ export function collectGraph(
     });
   }
 
-  return createGraph(bundler, 'rendered', modules, entries);
+  // Chunk file names are relative to the output folder; bundle-blame.json lives in `root`.
+  const outputs: GraphOutput[] = chunks
+    .filter((c) => isJavaScriptFile(c.fileName))
+    .map((c) => ({
+      file: c.fileName,
+      modules: Object.fromEntries(Object.entries(c.modules).map(([id, m]) => [id, m.renderedLength])),
+    }));
+  const dir = outputDir === undefined ? undefined : toPosix(path.relative(root, path.resolve(root, outputDir))) || '.';
+  return createGraph(bundler, 'rendered', modules, entries, { outputs, outputDir: dir });
 }
 
 /**
@@ -170,9 +187,11 @@ export function bundleBlame(options: BundleBlameOptions = {}): BundleBlamePlugin
       bundler = 'vite';
       skip = Boolean(config.build?.ssr) && !options.includeSsr;
     },
-    writeBundle(_outputOptions, bundle) {
+    writeBundle(outputOptions, bundle) {
       if (skip) return;
-      const graph = collectGraph(this, bundle, { root, bundler });
+      // `file` is used instead of `dir` for single-file Rollup builds.
+      const outputDir = outputOptions.dir ?? (outputOptions.file ? path.dirname(outputOptions.file) : undefined);
+      const graph = collectGraph(this, bundle, { root, bundler, outputDir });
       const file = path.resolve(root, options.fileName ?? 'bundle-blame.json');
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(graph));

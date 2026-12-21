@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Gzip sizes for every bundler.** Sizes are now the gzip size of the JavaScript files the build wrote, shared out between packages, plus their size on disk. The same `lodash` reads about 25 KB in webpack, Vite and esbuild, where the bundlers' own sizes were 533 KB, 177 KB and 71 KB. The total is measured; per-package sizes are estimates. `--raw` shows the bundler's own sizes, and so does the report (with a `⚠` line) when the output files are not on disk.
+- `--max` and the MCP tools compare gzip sizes.
+- `bundle-blame.json` format version 2 lists the chunk files; version 1 files are still read, with the bundler's own sizes. `withBundleBlame()` adds `outputPath` to the stats.
 - `bundle-blame mcp`: a read-only MCP server for AI agents, with the tools `get_report`, `explain_package`, `get_entry` and `check_budget`. See `docs/mcp.md`.
 - `runReport()` in the library API: the whole pipeline the CLI runs, in one call.
 - `--max <size>` for CI: prints whether the bundle is within the limit (`300kb`, `1.5mb` or bytes) and exits with code 1 when it is over. With `--json`, the result is in the `budget` field.

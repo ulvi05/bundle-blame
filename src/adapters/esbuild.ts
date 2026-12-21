@@ -1,5 +1,12 @@
 import { InputError } from '../core/errors.js';
-import { createGraph, type BundleGraph, type GraphEntry, type GraphModule } from '../core/graph.js';
+import {
+  createGraph,
+  isJavaScriptFile,
+  type BundleGraph,
+  type GraphEntry,
+  type GraphModule,
+  type GraphOutput,
+} from '../core/graph.js';
 import { isObject, type Adapter } from './types.js';
 
 /* The esbuild metafile (`metafile: true` / `--metafile=meta.json`). */
@@ -90,7 +97,14 @@ export function esbuildToGraph(meta: Metafile): BundleGraph {
     }
   }
 
-  return createGraph('esbuild', 'output', [...modules.values()], entries);
+  // Output paths are relative to esbuild's working folder, which the metafile does not record.
+  const files: GraphOutput[] = outputs
+    .filter(([path]) => isJavaScriptFile(path))
+    .map(([path, output]) => ({
+      file: path,
+      modules: Object.fromEntries(Object.entries(output.inputs ?? {}).map(([input, v]) => [input, v.bytesInOutput])),
+    }));
+  return createGraph('esbuild', 'output', [...modules.values()], entries, { outputs: files });
 }
 
 export const esbuildAdapter: Adapter = {

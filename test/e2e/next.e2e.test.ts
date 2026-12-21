@@ -5,6 +5,7 @@ import {
   buildDemo,
   buildDemoWithLog,
   packageNamed,
+  LODASH_GZIP_RANGE,
   runCli,
   runCliFailure,
   suggestionsOf,
@@ -26,6 +27,15 @@ describe('Next.js demo (withBundleBlame, webpack)', () => {
   it('finds the client stats and switches the Next.js preset on by itself', () => {
     expect(report.input.replace(/\\/g, '/')).toBe('.next/analyze/client-stats.json');
     expect(report).toMatchObject({ format: 'webpack stats', bundler: 'webpack', preset: 'next', entriesTitle: 'Pages' });
+  });
+
+  it('measures gzip sizes from .next/static, comparable with the other bundlers', () => {
+    expect(report.sizeKind).toBe('gzip');
+    expect(report.sizeWarning).toBeUndefined();
+    const lodash = packageNamed(report, 'lodash');
+    expect(lodash.size).toBeGreaterThan(LODASH_GZIP_RANGE[0]);
+    expect(lodash.size).toBeLessThan(LODASH_GZIP_RANGE[1]);
+    expect(runCli(dir, ['--raw']).sizeKind).toBe('stat');
   });
 
   it('hides framework packages', () => {

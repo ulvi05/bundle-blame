@@ -86,6 +86,34 @@ describe('webpackToGraph', () => {
     expect(byName('node_modules/unused-pkg/index.js').size).toBe(0);
   });
 
+  it('lists every JavaScript chunk file with the stat size of its modules', () => {
+    const graph = webpackToGraph({
+      outputPath: '/app/.next',
+      modules: [
+        { identifier: '/app/page.js', name: './page.js', size: 100, chunks: [1], reasons: [] },
+        {
+          identifier: '/app/node_modules/lodash/lodash.js',
+          name: './node_modules/lodash/lodash.js',
+          size: 900,
+          chunks: [1, 2],
+          reasons: [{ moduleIdentifier: '/app/page.js' }],
+        },
+      ],
+      chunks: [
+        { id: 1, files: ['static/chunks/page.js', 'static/css/page.css'] },
+        { id: 2, files: ['static/chunks/shared.js', 'static/chunks/shared.js.map'] },
+        { id: 3, files: ['static/chunks/webpack.js'] },
+      ],
+    });
+    expect(graph.outputDir).toBe('/app/.next');
+    expect(graph.outputs).toEqual([
+      { file: 'static/chunks/page.js', modules: { '/app/page.js': 100, '/app/node_modules/lodash/lodash.js': 900 } },
+      { file: 'static/chunks/shared.js', modules: { '/app/node_modules/lodash/lodash.js': 900 } },
+      // The runtime chunk has no modules in the stats, but its file still ships.
+      { file: 'static/chunks/webpack.js', modules: {} },
+    ]);
+  });
+
   it('fails clearly when stats lack reasons', () => {
     const noReasons: WebpackStats = { modules: [{ identifier: '/p/node_modules/a/i.js', size: 1, chunks: [1] }] };
     expect(() => webpackToGraph(noReasons)).toThrow(/reasons/);

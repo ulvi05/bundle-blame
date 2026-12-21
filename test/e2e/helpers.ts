@@ -69,6 +69,12 @@ export interface CliReport extends Report {
   format: string;
 }
 
+/**
+ * The point of gzip sizes: the same lodash weighs about the same in every bundler
+ * (24–27 KB in the demos), where the bundlers' own sizes range from 71 KB to 533 KB.
+ */
+export const LODASH_GZIP_RANGE = [20 * 1024, 32 * 1024] as const;
+
 /** Runs the built CLI in `cwd` with --json and no input path, so it must find the file itself. */
 export function runCli(cwd: string, args: string[] = []): CliReport {
   const out = execFileSync(process.execPath, [CLI, '--json', ...args], { cwd, encoding: 'utf8' });

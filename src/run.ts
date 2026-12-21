@@ -1,6 +1,7 @@
 import { dirname, relative } from 'node:path';
 import { advise } from './advice/advise.js';
 import { analyze, type Report } from './analyze.js';
+import { measureOutputs } from './core/measure.js';
 import { findProjectRoot, readNearestPackageJson } from './core/package-json.js';
 import { loadInput } from './load.js';
 import { resolvePreset, type Preset } from './presets/index.js';
@@ -15,6 +16,8 @@ export interface RunOptions {
   all?: boolean;
   /** Preset name (default `auto`). */
   preset?: string;
+  /** Keep the bundler's own sizes instead of measuring the output files (`--raw`). */
+  raw?: boolean;
 }
 
 export interface RunResult {
@@ -33,13 +36,17 @@ export interface RunResult {
  */
 export async function runReport(cwd: string, options: RunOptions = {}): Promise<RunResult> {
   const loaded = await loadInput(options.input, cwd);
-  const packageJson = await readNearestPackageJson(dirname(loaded.file));
-  const preset = resolvePreset(options.preset ?? 'auto', { graph: loaded.graph, packageJson });
-  const analyzed = analyze(loaded.graph, { top: options.top, includeFramework: options.all, preset });
   // Relative module paths are relative to the project the bundle data belongs to, not
   // to the folder bundle-blame runs in; suggestion paths are shown relative to it too.
   const root = findProjectRoot(dirname(loaded.file)) ?? cwd;
-  const scans = await scanSources(loaded.graph, root);
+  const { graph, warning } = options.raw
+    ? { graph: loaded.graph, warning: null }
+    : measureOutputs(loaded.graph, { dataFile: loaded.file, projectRoot: root });
+  const packageJson = await readNearestPackageJson(dirname(loaded.file));
+  const preset = resolvePreset(options.preset ?? 'auto', { graph, packageJson });
+  const analyzed = analyze(graph, { top: options.top, includeFramework: options.all, preset });
+  const scans = await scanSources(graph, root);
   const report = advise(analyzed, scans, { root });
+  if (warning) report.sizeWarning = warning;
   return { input: relative(cwd, loaded.file) || loaded.file, format: loaded.adapter.name, report, preset };
 }

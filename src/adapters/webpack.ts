@@ -1,5 +1,5 @@
 import { InputError } from '../core/errors.js';
-import { createGraph, type BundleGraph, type GraphModule } from '../core/graph.js';
+import { createGraph, isJavaScriptFile, type BundleGraph, type GraphModule, type GraphOutput } from '../core/graph.js';
 import { isObject, type Adapter } from './types.js';
 
 /*
@@ -33,6 +33,8 @@ export interface StatsModule {
 export interface StatsChunk {
   id?: ChunkId | null;
   modules?: StatsModule[];
+  /** Files the chunk was written to, relative to `outputPath`. */
+  files?: string[];
 }
 
 export interface StatsChunkGroup {
@@ -46,6 +48,8 @@ export interface WebpackStats {
   chunks?: StatsChunk[];
   entrypoints?: Record<string, StatsChunkGroup>;
   namedChunkGroups?: Record<string, StatsChunkGroup>;
+  /** Absolute output folder; chunk files are relative to it. */
+  outputPath?: string;
   /** Multi-compiler stats nest each compilation here. */
   children?: WebpackStats[];
 }
@@ -207,6 +211,14 @@ export function webpackToGraph(input: WebpackStats): BundleGraph {
   }
 
   const entriesByChunk = chunkToEntries(stats);
+  const filesByChunk = new Map<string, string[]>();
+  for (const chunk of stats.chunks ?? []) {
+    if (chunk.id == null) continue;
+    const files = (chunk.files ?? []).filter(isJavaScriptFile);
+    if (files.length > 0) filesByChunk.set(String(chunk.id), files);
+  }
+  /** File → module id → stat size: how each chunk file is shared out between its modules. */
+  const outputs = new Map<string, Record<string, number>>();
   const modules: GraphModule[] = [];
   for (const [id, draft] of drafts) {
     // webpack emits inner modules of a concatenation with empty `reasons`. Whoever
@@ -218,6 +230,12 @@ export function webpackToGraph(input: WebpackStats): BundleGraph {
     const entries = new Set<string>();
     for (const chunk of draft.chunks) {
       for (const entry of entriesByChunk.get(chunk) ?? []) entries.add(entry);
+      if (draft.module.size <= 0) continue;
+      for (const file of filesByChunk.get(chunk) ?? []) {
+        const weights = outputs.get(file) ?? {};
+        weights[id] = draft.module.size;
+        outputs.set(file, weights);
+      }
     }
     modules.push({
       ...draft.module,
@@ -232,7 +250,14 @@ export function webpackToGraph(input: WebpackStats): BundleGraph {
     name: group.name ?? key,
     moduleId: null,
   }));
-  return createGraph('webpack', 'stat', modules, entries);
+  // Every JavaScript chunk file is listed, even one with no modules (the runtime): its bytes still ship.
+  for (const files of filesByChunk.values()) {
+    for (const file of files) if (!outputs.has(file)) outputs.set(file, {});
+  }
+  return createGraph('webpack', 'stat', modules, entries, {
+    outputs: [...outputs].map(([file, weights]) => ({ file, modules: weights })),
+    outputDir: stats.outputPath,
+  });
 }
 
 export const webpackAdapter: Adapter = {

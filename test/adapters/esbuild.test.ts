@@ -29,6 +29,12 @@ describe('esbuildToGraph', () => {
     expect(get('node_modules/unused/index.js').size).toBe(0);
   });
 
+  it('lists the JavaScript output files with bytesInOutput per input, not source maps', () => {
+    expect(graph.outputs?.map((o) => o.file)).toEqual(['dist/main.js', 'dist/chunk-A.js', 'dist/admin-B.js']);
+    expect(graph.outputs?.[0]?.modules['src/main.js']).toBe(meta.outputs['dist/main.js']!.inputs!['src/main.js']!.bytesInOutput);
+    expect(graph.outputDir).toBeUndefined();
+  });
+
   it('assigns modules to every entry whose outputs (static or lazy) include them', () => {
     expect(get('node_modules/lodash/lodash.js').entries.sort()).toEqual(['src/main.js', 'src/pages/admin.js']);
     expect(get('src/components/Navbar.js').entries).toEqual(['src/main.js']);
