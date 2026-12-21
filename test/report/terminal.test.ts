@@ -70,3 +70,31 @@ describe('renderTerminal suggestions', () => {
     expect(renderTerminal(analyze(graph))).not.toContain('💡');
   });
 });
+
+describe('renderTerminal sizes', () => {
+  it('shows gzip with the size on disk, and gzip thresholds for the colour', () => {
+    const gzipped = createGraph('webpack', 'gzip', [
+      mod({ id: 'main', path: '/proj/src/main.js', size: 1024, outputSize: 3072, entries: ['main'] }),
+      mod({
+        id: 'moment',
+        path: '/proj/node_modules/moment/moment.js',
+        size: 20 * 1024,
+        outputSize: 60 * 1024,
+        importers: ['main'],
+        entries: ['main'],
+      }),
+    ], [{ name: 'main', moduleId: 'main' }]);
+    const text = plain(renderTerminal(analyze(gzipped)));
+    expect(text).toContain('📦 Bundle: 21.0 KB gzip · 63.0 KB on disk');
+    // 20 KB gzip is orange; the same number as a raw size would be yellow.
+    expect(text).toMatch(/1\. 🟠 moment\s+20\.0 KB gzip ·\s+60\.0 KB on disk/);
+    expect(text).toContain('Sizes are gzip sizes of the output files on disk.');
+  });
+
+  it('says why the sizes are not gzip', () => {
+    const report = { ...analyze(graph), sizeWarning: 'The output files are not on disk, so sizes are webpack stat sizes, not gzip.' };
+    const text = plain(renderTerminal(report));
+    expect(text).toContain('⚠ The output files are not on disk');
+    expect(text).not.toContain('on disk ·');
+  });
+});

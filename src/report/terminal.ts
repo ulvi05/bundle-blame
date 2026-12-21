@@ -10,10 +10,21 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
 
-/** Thresholds suit unminified sizes; minified output (esbuild) reads a bit milder. */
-function severity(size: number): string {
-  if (size >= 100 * 1024) return '🔴';
-  if (size >= 30 * 1024) return '🟠';
+/**
+ * Red and orange thresholds per size kind. The raw kinds are unminified (esbuild's
+ * output reads a bit milder); gzip is what the browser downloads, about 3–4× smaller.
+ */
+const SEVERITY: Record<SizeKind, [red: number, orange: number]> = {
+  stat: [100 * 1024, 30 * 1024],
+  rendered: [100 * 1024, 30 * 1024],
+  output: [100 * 1024, 30 * 1024],
+  gzip: [30 * 1024, 10 * 1024],
+};
+
+function severity(size: number, kind: SizeKind): string {
+  const [red, orange] = SEVERITY[kind];
+  if (size >= red) return '🔴';
+  if (size >= orange) return '🟠';
   return '🟡';
 }
 
@@ -22,6 +33,9 @@ export const SIZE_NOTES: Record<SizeKind, string> = {
   stat: 'Sizes are webpack stat sizes: before minification and gzip.',
   rendered: 'Sizes are rendered sizes: after tree-shaking, before minification and gzip.',
   output: 'Sizes are bytes in the output files, before gzip.',
+  gzip:
+    'Sizes are gzip sizes of the output files on disk. The total is measured; ' +
+    'each package\'s share is an estimate, split by its size in the bundler\'s stats.',
 };
 
 const MAX_ENTRIES_SHOWN = 4;
@@ -42,19 +56,20 @@ export function formatSuggestion(s: Suggestion): string[] {
   return lines;
 }
 
-function formatPackage(p: PackageReport, index: number, nameWidth: number, entriesTitle: string): string {
+function formatPackage(p: PackageReport, index: number, nameWidth: number, report: Report): string {
   const rank = pc.dim(`${String(index + 1).padStart(2)}.`);
   const name = pc.bold(p.name.padEnd(nameWidth));
   const size = formatBytes(p.size).padStart(9);
+  const onDisk = p.outputSize === undefined ? '' : pc.dim(` gzip · ${formatBytes(p.outputSize).padStart(9)} on disk`);
   const share = pc.dim(`(${(p.share * 100).toFixed(1)}%)`);
-  const lines = [`${rank} ${severity(p.size)} ${name} ${size}  ${share}`];
+  const lines = [`${rank} ${severity(p.size, report.sizeKind)} ${name} ${size}${onDisk}  ${share}`];
 
   const chain = p.chain.length > 0 ? p.chain.join(pc.dim(' → ')) : pc.dim('(no import chain found)');
   const root = p.chainRoot ? `${pc.cyan(p.chainRoot)}${pc.dim(' ▸ ')}` : '';
   lines.push(`       ${root}${chain}`);
 
   if (p.entries.length > 0) {
-    lines.push(`       ${pc.dim(`${entriesTitle}:`)} ${formatEntries(p.entries)}`);
+    lines.push(`       ${pc.dim(`${report.entriesTitle}:`)} ${formatEntries(p.entries)}`);
   }
   for (const s of p.suggestions) {
     for (const line of formatSuggestion(s)) lines.push(`       ${line}`);
@@ -66,6 +81,7 @@ const SIZE_KIND_SHORT: Record<SizeKind, string> = {
   stat: 'webpack stat size, before minification and gzip',
   rendered: 'rendered size, before minification and gzip',
   output: 'output file size, before gzip',
+  gzip: 'gzip size of the output files',
 };
 
 /** One line for `--max`: within the limit, or over it and by how much. */
@@ -85,6 +101,7 @@ export function renderTerminal(report: Report): string {
   const preset = report.preset === 'none' ? '' : `, ${report.preset}`;
   out.push(
     `📦 ${pc.bold('Bundle')}: ${formatBytes(report.totalSize)}` +
+      (report.totalOutputSize === undefined ? '' : ` gzip${pc.dim(` · ${formatBytes(report.totalOutputSize)} on disk`)}`) +
       pc.dim(
         ` · node_modules: ${formatBytes(report.nodeModulesSize)} · ${report.packageCount} packages` +
           ` · ${report.bundler}${preset}`,
@@ -100,7 +117,7 @@ export function renderTerminal(report: Report): string {
     out.push('');
     const nameWidth = Math.max(...report.packages.map((p) => p.name.length));
     report.packages.forEach((p, i) => {
-      out.push(formatPackage(p, i, nameWidth, report.entriesTitle));
+      out.push(formatPackage(p, i, nameWidth, report));
       out.push('');
     });
   }
@@ -109,5 +126,6 @@ export function renderTerminal(report: Report): string {
     out.push(pc.dim(`Hidden framework packages: ${report.hiddenFramework.join(', ')} (show them with --all)`));
   }
   out.push(pc.dim(SIZE_NOTES[report.sizeKind]));
+  if (report.sizeWarning) out.push(pc.yellow(`⚠ ${report.sizeWarning}`));
   return out.join('\n');
 }

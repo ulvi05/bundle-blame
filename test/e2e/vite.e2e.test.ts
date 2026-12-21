@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildDemo, packageNamed, runCli, runCliText, suggestionsOf, type CliReport } from './helpers.js';
+import { LODASH_GZIP_RANGE, buildDemo, packageNamed, runCli, runCliText, suggestionsOf, type CliReport } from './helpers.js';
 
 describe('Vite demo (bundleBlame plugin)', () => {
   let dir: string;
@@ -12,7 +12,15 @@ describe('Vite demo (bundleBlame plugin)', () => {
 
   it('finds the graph the plugin wrote', () => {
     expect(report).toMatchObject({ input: 'bundle-blame.json', format: 'bundle-blame graph', bundler: 'vite' });
-    expect(report.sizeKind).toBe('rendered');
+    expect(report.sizeKind).toBe('gzip');
+    expect(report.sizeWarning).toBeUndefined();
+  });
+
+  it('measures gzip sizes from the chunk files, comparable with the other bundlers', () => {
+    const lodash = packageNamed(report, 'lodash');
+    expect(lodash.size).toBeGreaterThan(LODASH_GZIP_RANGE[0]);
+    expect(lodash.size).toBeLessThan(LODASH_GZIP_RANGE[1]);
+    expect(runCli(dir, ['--raw']).sizeKind).toBe('rendered');
   });
 
   it('ranks the heavy packages', () => {

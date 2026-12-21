@@ -64,9 +64,20 @@ describe('collectGraph', () => {
   const get = (name: string) => graph.modules.find((m) => m.name === name)!;
 
   it('writes a valid bundle-blame graph', () => {
-    expect(graph).toMatchObject({ format: 'bundle-blame', version: 1, bundler: 'vite', sizeKind: 'rendered' });
+    expect(graph).toMatchObject({ format: 'bundle-blame', version: 2, bundler: 'vite', sizeKind: 'rendered' });
     expect(graphAdapter.detect(graph)).toBe(true);
     expect(graph.entries).toEqual([{ name: 'index.html', moduleId: '/proj/index.html' }]);
+  });
+
+  it('lists the JavaScript chunk files and their modules, relative to the output folder', () => {
+    const withDir = collectGraph(context, bundle, { root, bundler: 'vite', outputDir: '/proj/dist' });
+    expect(withDir.outputDir).toBe('dist');
+    expect(withDir.outputs?.map((o) => o.file)).toEqual(['assets/index.js', 'assets/admin.js']);
+    expect(withDir.outputs?.[1]?.modules).toEqual({
+      '/proj/src/pages/admin.js': 150,
+      '/proj/node_modules/dayjs/dayjs.min.js': 7000,
+    });
+    expect(graph.outputDir).toBeUndefined();
   });
 
   it('uses project-relative names and drops the virtual-module marker', () => {

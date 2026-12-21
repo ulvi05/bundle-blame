@@ -19,6 +19,7 @@ interface CliOptions {
   all?: boolean;
   preset: string;
   max?: string | number;
+  raw?: boolean;
 }
 
 const cli = cac('bundle-blame');
@@ -30,6 +31,7 @@ cli
   .option('--all', 'Include framework packages (next, react, react-dom…)')
   .option('--preset <name>', `Framework preset: ${PRESET_NAMES.join(', ')}`, { default: 'auto' })
   .option('--max <size>', 'Exit with code 1 when the bundle is larger than this, e.g. 300kb (for CI)')
+  .option('--raw', "Show the bundler's own sizes instead of measuring gzip size of the output files")
   .example('bundle-blame')
   .example('bundle-blame --max 300kb')
   .example('bundle-blame .next/analyze/client-stats.json --top 20')
@@ -47,6 +49,7 @@ cli
         top,
         all: options.all,
         preset: String(options.preset),
+        raw: options.raw,
       });
       const budget = max === null ? null : checkBudget(report, max);
 

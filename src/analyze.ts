@@ -9,6 +9,8 @@ export interface PackageReport {
   name: string;
   /** Bytes, measured as described by `Report.sizeKind`. */
   size: number;
+  /** Bytes in the output files on disk; only when `Report.sizeKind` is `gzip`. */
+  outputSize?: number;
   /** Share of the whole bundle, 0..1. */
   share: number;
   moduleCount: number;
@@ -29,6 +31,10 @@ export interface Report {
   /** Heading for `PackageReport.entries`, from the preset. */
   entriesTitle: string;
   totalSize: number;
+  /** The output files' size on disk; only when `sizeKind` is `gzip`. */
+  totalOutputSize?: number;
+  /** Why the sizes are the bundler's own and not gzip (set by `runReport`). */
+  sizeWarning?: string;
   nodeModulesSize: number;
   packageCount: number;
   packages: PackageReport[];
@@ -65,10 +71,12 @@ export function analyze(graph: BundleGraph, options: AnalyzeOptions = {}): Repor
 
   const byPackage = new Map<string, GraphModule[]>();
   let totalSize = 0;
+  let totalOutputSize = 0;
   let nodeModulesSize = 0;
   for (const m of graph.modules) {
     if (m.size <= 0) continue;
     totalSize += m.size;
+    totalOutputSize += m.outputSize ?? 0;
     const pkg = packageNameFromPath(m.path);
     if (!pkg) continue;
     nodeModulesSize += m.size;
@@ -91,6 +99,7 @@ export function analyze(graph: BundleGraph, options: AnalyzeOptions = {}): Repor
   const label = (m: GraphModule): string | null =>
     preset.isTransparent(m) ? null : (packageNameFromPath(m.path) ?? m.name);
 
+  const measured = graph.sizeKind === 'gzip';
   const packages = visible.slice(0, top).map(({ name, modules, size }): PackageReport => {
     const ids = findChain(index, modules.map((m) => m.id)) ?? [];
     const chain = chainLabels(index, ids, label);
@@ -101,6 +110,7 @@ export function analyze(graph: BundleGraph, options: AnalyzeOptions = {}): Repor
     return {
       name,
       size,
+      ...(measured ? { outputSize: modules.reduce((sum, m) => sum + (m.outputSize ?? 0), 0) } : {}),
       share: totalSize > 0 ? size / totalSize : 0,
       moduleCount: modules.length,
       chainRoot,
@@ -116,6 +126,7 @@ export function analyze(graph: BundleGraph, options: AnalyzeOptions = {}): Repor
     preset: preset.name,
     entriesTitle: preset.entriesTitle,
     totalSize,
+    ...(measured ? { totalOutputSize } : {}),
     nodeModulesSize,
     packageCount: byPackage.size,
     packages,

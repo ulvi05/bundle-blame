@@ -51,7 +51,8 @@ export const STATS_OPTIONS = {
   cachedModules: true,
   orphanModules: false,
   runtimeModules: false,
-  chunks: true,
+  chunks: true, // chunk.files: the output files bundle-blame measures
+  outputPath: true, // the folder chunk.files are relative to
   chunkModules: false, // modules are already listed once at the top level
   entrypoints: true, // chunk → page mapping
   chunkGroups: true,

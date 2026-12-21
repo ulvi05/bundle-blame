@@ -7,7 +7,8 @@
  */
 
 export const GRAPH_FORMAT = 'bundle-blame';
-export const GRAPH_VERSION = 1;
+/** Version 2 added `outputs` and `outputDir`; version 1 files are still read. */
+export const GRAPH_VERSION = 2;
 
 /** What `GraphModule.size` measures; it differs per bundler. */
 export type SizeKind =
@@ -16,7 +17,12 @@ export type SizeKind =
   /** Rollup/Vite: code left after tree-shaking, before minification. */
   | 'rendered'
   /** esbuild: bytes the module occupies in the final output files. */
-  | 'output';
+  | 'output'
+  /**
+   * Any bundler, after `measureOutputs()`: gzip size of the output files on disk,
+   * shared out between their modules. The same for every bundler.
+   */
+  | 'gzip';
 
 export interface GraphModule {
   /** Unique id within the graph. */
@@ -31,6 +37,19 @@ export interface GraphModule {
   importers: string[];
   /** Names of the entries whose output includes this module. */
   entries: string[];
+  /** Bytes in the output files on disk (minified when the build minifies); set by `measureOutputs()`. */
+  outputSize?: number;
+}
+
+/** One JavaScript file the build wrote, and the modules in it. */
+export interface GraphOutput {
+  /** Path of the file; a relative path is relative to `BundleGraph.outputDir`. */
+  file: string;
+  /**
+   * Module id → its share of the file, in the graph's own size kind. Only the
+   * ratios matter: the file's real size is shared out in these proportions.
+   */
+  modules: Record<string, number>;
 }
 
 export interface GraphEntry {
@@ -47,6 +66,18 @@ export interface BundleGraph {
   sizeKind: SizeKind;
   modules: GraphModule[];
   entries: GraphEntry[];
+  /** The JavaScript files the build wrote; lets `measureOutputs()` read their real size. */
+  outputs?: GraphOutput[];
+  /**
+   * Folder the output paths are relative to, when the bundler reports it. A relative
+   * folder is relative to the bundle data file.
+   */
+  outputDir?: string;
+}
+
+export interface GraphExtras {
+  outputs?: GraphOutput[];
+  outputDir?: string;
 }
 
 export function createGraph(
@@ -54,8 +85,17 @@ export function createGraph(
   sizeKind: SizeKind,
   modules: GraphModule[],
   entries: GraphEntry[],
+  extras: GraphExtras = {},
 ): BundleGraph {
-  return { format: GRAPH_FORMAT, version: GRAPH_VERSION, bundler, sizeKind, modules, entries };
+  const graph: BundleGraph = { format: GRAPH_FORMAT, version: GRAPH_VERSION, bundler, sizeKind, modules, entries };
+  if (extras.outputs) graph.outputs = extras.outputs;
+  if (extras.outputDir) graph.outputDir = extras.outputDir;
+  return graph;
+}
+
+/** True for the files whose size is measured: JavaScript, not source maps or CSS. */
+export function isJavaScriptFile(file: string): boolean {
+  return /\.(?:m|c)?js$/i.test(file);
 }
 
 export type ModuleIndex = ReadonlyMap<string, GraphModule>;

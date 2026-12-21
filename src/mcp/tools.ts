@@ -16,12 +16,16 @@ interface Context {
   format: string;
   bundler: string;
   sizeKind: Report['sizeKind'];
-  /** One sentence; sizes from different bundlers are not comparable. */
+  /** One sentence saying what the sizes measure. */
   sizeNote: string;
+  /** Why the sizes are the bundler's own and not gzip; absent when they are gzip. */
+  sizeWarning?: string;
 }
 
 function context({ input, format, report }: RunResult): Context {
-  return { input, format, bundler: report.bundler, sizeKind: report.sizeKind, sizeNote: SIZE_NOTES[report.sizeKind] };
+  const base: Context = { input, format, bundler: report.bundler, sizeKind: report.sizeKind, sizeNote: SIZE_NOTES[report.sizeKind] };
+  if (report.sizeWarning) base.sizeWarning = report.sizeWarning;
+  return base;
 }
 
 export interface ReportArgs {
