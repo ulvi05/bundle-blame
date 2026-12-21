@@ -19,6 +19,7 @@ const SEVERITY: Record<SizeKind, [red: number, orange: number]> = {
   rendered: [100 * 1024, 30 * 1024],
   output: [100 * 1024, 30 * 1024],
   gzip: [30 * 1024, 10 * 1024],
+  compressed: [30 * 1024, 10 * 1024],
 };
 
 function severity(size: number, kind: SizeKind): string {
@@ -36,7 +37,15 @@ export const SIZE_NOTES: Record<SizeKind, string> = {
   gzip:
     'Sizes are gzip sizes of the output files on disk. The total is measured; ' +
     'each package\'s share is an estimate, split by its size in the bundler\'s stats.',
+  compressed:
+    'Sizes are the bundler\'s compressed size of each module, a little above the gzip size of whole files; ' +
+    '"minified" is the module\'s bytes in the output files.',
 };
+
+/** Words after the two sizes of a measured report: `24.5 KB gzip · 68.4 KB on disk`. */
+function sizeWords(kind: SizeKind): [size: string, output: string] {
+  return kind === 'compressed' ? ['compressed', 'minified'] : ['gzip', 'on disk'];
+}
 
 const MAX_ENTRIES_SHOWN = 4;
 
@@ -60,7 +69,9 @@ function formatPackage(p: PackageReport, index: number, nameWidth: number, repor
   const rank = pc.dim(`${String(index + 1).padStart(2)}.`);
   const name = pc.bold(p.name.padEnd(nameWidth));
   const size = formatBytes(p.size).padStart(9);
-  const onDisk = p.outputSize === undefined ? '' : pc.dim(` gzip · ${formatBytes(p.outputSize).padStart(9)} on disk`);
+  const [sizeWord, outputWord] = sizeWords(report.sizeKind);
+  const onDisk =
+    p.outputSize === undefined ? '' : pc.dim(` ${sizeWord} · ${formatBytes(p.outputSize).padStart(9)} ${outputWord}`);
   const share = pc.dim(`(${(p.share * 100).toFixed(1)}%)`);
   const lines = [`${rank} ${severity(p.size, report.sizeKind)} ${name} ${size}${onDisk}  ${share}`];
 
@@ -82,6 +93,7 @@ const SIZE_KIND_SHORT: Record<SizeKind, string> = {
   rendered: 'rendered size, before minification and gzip',
   output: 'output file size, before gzip',
   gzip: 'gzip size of the output files',
+  compressed: 'compressed size of the modules, as the bundler reports it',
 };
 
 /** One line for `--max`: within the limit, or over it and by how much. */
@@ -99,9 +111,10 @@ export function formatBudget(result: BudgetResult): string {
 export function renderTerminal(report: Report): string {
   const out: string[] = [];
   const preset = report.preset === 'none' ? '' : `, ${report.preset}`;
+  const [sizeWord, outputWord] = sizeWords(report.sizeKind);
   out.push(
     `📦 ${pc.bold('Bundle')}: ${formatBytes(report.totalSize)}` +
-      (report.totalOutputSize === undefined ? '' : ` gzip${pc.dim(` · ${formatBytes(report.totalOutputSize)} on disk`)}`) +
+      (report.totalOutputSize === undefined ? '' : ` ${sizeWord}${pc.dim(` · ${formatBytes(report.totalOutputSize)} ${outputWord}`)}`) +
       pc.dim(
         ` · node_modules: ${formatBytes(report.nodeModulesSize)} · ${report.packageCount} packages` +
           ` · ${report.bundler}${preset}`,

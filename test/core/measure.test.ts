@@ -85,6 +85,29 @@ describe('measureOutputs', () => {
     );
   });
 
+  it("uses the bundler's compressed sizes, and says so, when the files are missing but it reports them", () => {
+    const turbopack = createGraph(
+      'turbopack',
+      'output',
+      [
+        mod({ id: 'lodash', path: 'node_modules/lodash/lodash.js', size: 70_000, compressedSize: 25_000 }),
+        mod({ id: 'server', path: 'app/page.jsx', size: 0 }),
+      ],
+      [],
+      { outputs: [{ file: 'static/chunks/gone.js', modules: { lodash: 70_000 } }] },
+    );
+    const { graph: measured, warning } = measureOutputs(turbopack, options);
+    expect(measured.sizeKind).toBe('compressed');
+    expect(measured.modules.map((m) => [m.size, m.outputSize])).toEqual([
+      [25_000, 70_000],
+      [0, 0],
+    ]);
+    expect(warning).toBe(
+      'The output files are not on disk (looked for static/chunks/gone.js), so sizes are compressed sizes, not gzip; run next build, then run bundle-blame again, for gzip sizes.',
+    );
+    expect(measureOutputs(measured, options)).toEqual({ graph: measured, warning: null });
+  });
+
   it('keeps the bundler sizes when the data lists no output files (bundle-blame.json version 1)', () => {
     const v1 = graphAdapter.toGraph({ format: 'bundle-blame', version: 1, sizeKind: 'rendered', modules: [], entries: [] });
     const { warning } = measureOutputs(v1, options);

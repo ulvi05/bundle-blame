@@ -1,6 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { InputError } from '../src/core/errors.js';
 import { createGraph } from '../src/core/graph.js';
@@ -55,6 +56,34 @@ describe('loadInput', () => {
 
   it('explains how to get input when nothing is found', async () => {
     await expect(loadInput(undefined, project({}))).rejects.toThrow(/bundle-blame\/plugin/);
+  });
+
+  it('reads a saved next analyze export (JSON Lines)', async () => {
+    const jsonl = readFileSync(fileURLToPath(new URL('./fixtures/turbopack-export.jsonl', import.meta.url)), 'utf8');
+    const dir = project({ 'analysis.jsonl': `a notice on stdout\n${jsonl}` });
+    const loaded = await loadInput('analysis.jsonl', dir);
+    expect(loaded.adapter.name).toBe('Next.js analyzer (Turbopack)');
+    expect(loaded.graph.bundler).toBe('turbopack');
+  });
+
+  it('rejects a folder that holds no Next.js analysis', async () => {
+    const dir = project({ 'out/x.txt': '' });
+    await expect(loadInput('out', dir)).rejects.toThrow(/is a folder/);
+  });
+
+  it('runs next analyze export only with a Next.js that has it', async () => {
+    const dir = project({
+      'package.json': { name: 'app', dependencies: { next: '16.2.0' } },
+      'node_modules/next/package.json': { name: 'next', version: '16.2.0' },
+      'node_modules/next/dist/bin/next': '',
+      '.next/diagnostics/analyze/history/history.json': '[]',
+    });
+    await expect(loadInput(undefined, dir)).rejects.toThrow(/Next.js 16.2.0 cannot export it: that needs Next.js 16.4/);
+  });
+
+  it('explains a Next.js analysis without Next.js installed', async () => {
+    const dir = project({ 'package.json': { name: 'app' }, '.next/diagnostics/analyze/history/history.json': '[]' });
+    await expect(loadInput('.', dir)).rejects.toThrow(/Next.js is not installed/);
   });
 
   it('rejects unknown formats, missing files and invalid JSON', async () => {

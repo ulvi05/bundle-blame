@@ -99,7 +99,7 @@ export function analyze(graph: BundleGraph, options: AnalyzeOptions = {}): Repor
   const label = (m: GraphModule): string | null =>
     preset.isTransparent(m) ? null : (packageNameFromPath(m.path) ?? m.name);
 
-  const measured = graph.sizeKind === 'gzip';
+  const measured = graph.sizeKind === 'gzip' || graph.sizeKind === 'compressed';
   const packages = visible.slice(0, top).map(({ name, modules, size }): PackageReport => {
     const ids = findChain(index, modules.map((m) => m.id)) ?? [];
     const chain = chainLabels(index, ids, label);
