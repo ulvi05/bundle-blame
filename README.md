@@ -8,7 +8,7 @@ Works with **webpack, Next.js, Vite, Rollup and esbuild**.
 
 Treemap tools such as `webpack-bundle-analyzer` show *what* is big. `bundle-blame` explains *why* it is there and *what to do* about it:
 
-- **Size**: how much each package adds, and its share of the bundle.
+- **Size**: how much each package adds to what the browser downloads (gzip), and its share of the bundle. The same in every bundler.
 - **Chain**: the shortest import path from a page or entry to the package (`/dashboard ▸ components/DateCell.jsx → moment`).
 - **Fix**: a concrete suggestion with the file and line to change, and an estimated saving (`💡 Replace moment with dayjs`).
 
@@ -109,6 +109,7 @@ npx bundle-blame --json > report.json
 | `--all` | also show the framework packages hidden by the preset |
 | `--json` | print the report as JSON |
 | `--max <size>` | exit with code 1 when the bundle is larger than `size` (`300kb`, `1.5mb`, or bytes); see [CI](#ci) |
+| `--raw` | show the bundler's own sizes instead of gzip sizes (see [Reading the report](#reading-the-report)) |
 
 `bundle-blame mcp [--cwd <dir>]` starts the [MCP server](#mcp-server) instead of printing a report.
 
@@ -124,13 +125,13 @@ Fail the build when the bundle grows past a limit:
 npx bundle-blame --max 300kb
 ```
 
-The full report is printed as usual, followed by one line:
+The limit is a gzip size: what the browser downloads. The full report is printed as usual, followed by one line:
 
 ```
-✖ Bundle size 306.6 KB is over the --max limit of 300.0 KB by 6.6 KB (rendered size, before minification and gzip)
+✖ Bundle size 48.1 KB is over the --max limit of 40.0 KB by 8.1 KB (gzip size of the output files)
 ```
 
-The exit code is 1 when the bundle is over the limit and 0 when it is within it, so the CI step fails or passes with it. The limit is compared with the bundle size in the report header. That size depends on the bundler (see [Reading the report](#reading-the-report)): webpack stat sizes, for example, are measured before minification, so choose the limit from what `bundle-blame` reports for your project, not from the size your browser downloads. With `--json`, the result is in the `budget` field.
+The exit code is 1 when the bundle is over the limit and 0 when it is within it, so the CI step fails or passes with it. The limit is compared with the bundle size in the report header: the gzip size of all JavaScript files the build wrote. Run `bundle-blame --max` after the build, while those files are still there. If they are not (see [Reading the report](#reading-the-report)), the limit is compared with the bundler's own size and the line says so. With `--json`, the result is in the `budget` field.
 
 GitHub Actions, for a Next.js app:
 
@@ -207,13 +208,23 @@ Savings are estimates from a fixed ratio per rule, not measurements. Rebuild and
 
 - **Chain** is the shortest import path from an entry to the package. A package's internal files are collapsed into one step. When a package comes in through another package, that is shown too: `… → some-ui-lib → @floating-ui/dom`.
 - **Pages / Entries** are the entries that carry the package. Lazily loaded chunks belong to the entry that loads them.
-- **Size** depends on the bundler, and the report always says which kind it shows. Sizes are not comparable across bundlers:
+- **Size** is the gzip size of the JavaScript the build wrote, the same way for every bundler. Next to it is the size on disk (minified, if your build minifies).
 
-| Bundler | Size shown |
-| --- | --- |
-| webpack / Next.js | stat size: before minification and gzip |
-| Vite / Rollup | rendered size: after tree-shaking, before minification |
-| esbuild | bytes in the output files (minified, if you minify) |
+```
+ 2. 🟠 lodash   24.5 KB gzip ·   68.4 KB on disk  (3.5%)
+```
+
+How it is measured: `bundle-blame` reads each output file (`.next/static/chunks/…`, `dist/assets/…`), takes its size and its gzip size (level 9), and shares both out between the modules in the file, in proportion to their size in the bundler's stats. **The bundle total is measured; each package's share is an estimate.** It is close for large packages and rougher for small ones, because code does not all compress equally.
+
+The bundlers' own sizes are measured at different stages and cannot be compared. The same `lodash` import:
+
+| Bundler | Bundler's own size | gzip (bundle-blame) |
+| --- | --- | --- |
+| webpack / Next.js | 533 KB (stat size, before minification) | 24.5 KB |
+| Vite / Rollup | 177 KB (rendered size, before minification) | 26.9 KB |
+| esbuild | 71 KB (bytes in the output, minified) | 24.7 KB |
+
+If the output files are not on disk (deleted, or the bundle data is from another build), the report shows the bundler's own sizes and a `⚠` line that says why. `--raw` shows them on purpose.
 
 **Presets.** When `package.json` depends on `next` (or Next modules appear in the graph), the `next` preset turns on by itself. It:
 
@@ -247,8 +258,8 @@ Every adapter produces the same `BundleGraph`: `modules` (`id`, `name`, `path`, 
 ## How it works
 
 ```
-webpack stats.json ─┐
-esbuild metafile   ─┼─▶ adapters ─▶ BundleGraph ─▶ analyze ─▶ advise ─▶ terminal / JSON
+webpack stats.json ─┐                              output files (gzip)
+esbuild metafile   ─┼─▶ adapters ─▶ BundleGraph ─▶ measure ─▶ analyze ─▶ advise ─▶ terminal / JSON
 bundle-blame.json    ─┘                 (presets)                  ▲
                                                                  │
                                                 your source files (import scan)
@@ -257,7 +268,7 @@ bundle-blame.json    ─┘                 (presets)                  ▲
 ```
 src/
 ├── adapters/      webpack stats, esbuild metafile, bundle-blame.json → BundleGraph
-├── core/          bundler-independent graph, chain search (BFS), package names
+├── core/          bundler-independent graph, gzip measurement, chain search (BFS), package names
 ├── presets/       framework knowledge (next)
 ├── rules/         fix rules (rules.json) and their validation
 ├── scan/          finds the project's source files and reads their imports
@@ -291,7 +302,8 @@ npm run build       # dist/ and dist/types/
 ## Limitations
 
 - **Turbopack is not supported** yet: it does not produce a stats file. Use `next build --webpack`.
-- **Sizes are not gzip sizes**, and they differ between bundlers (see [Reading the report](#reading-the-report)).
+- **Package sizes are estimates.** The total gzip size is measured from the output files; each package's share of a file is split by its size in the bundler's stats. Only JavaScript is measured, not CSS.
+- **Gzip sizes need the output files on disk**, from the same build as the bundle data. Without them, sizes are the bundler's own (see [Reading the report](#reading-the-report)). A `bundle-blame.json` written by `bundle-blame` 0.1.x has no file list: rebuild once.
 - **Savings are estimates** from a fixed ratio per rule, not measured.
 - **Import scanning is static and ES-module only.** CommonJS `require()` calls are not read. When a file cannot be parsed whole (JSX, TypeScript), only its import header is read, so dynamic `import()` calls in the body of such files are missed.
 - **The MCP server reads the last build only.** It cannot build your app, so its answers are as fresh as your bundle data. In a project folder with a file named `mcp`, `bundle-blame mcp` still starts the server; pass that file as `./mcp` to get its report.
