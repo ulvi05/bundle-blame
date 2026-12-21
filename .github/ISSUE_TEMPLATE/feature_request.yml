@@ -1,0 +1,26 @@
+name: Feature request or new rule
+description: A new fix rule for a heavy package, bundler support, or another idea
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - New fix rule (a heavy package and a lighter option)
+        - Support for another bundler or framework
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like bundle-blame to do?
+      description: For a rule, name the package, the lighter option, and roughly how much it saves.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem this solves for you.
