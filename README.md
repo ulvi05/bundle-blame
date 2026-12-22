@@ -131,6 +131,8 @@ npx bundle-blame --json > report.json
 | `--json` | print the report as JSON |
 | `--max <size>` | exit with code 1 when the bundle is larger than `size` (`300kb`, `1.5mb`, or bytes); see [CI](#ci) |
 | `--raw` | show the bundler's own sizes instead of gzip sizes (see [Reading the report](#reading-the-report)) |
+| `--markdown` | print the report as Markdown, e.g. for a pull request comment |
+| `--compare <report>` | show the change against an earlier report saved with `--json` (new, removed, grown and shrunk packages) |
 
 `bundle-blame mcp [--cwd <dir>]` starts the [MCP server](#mcp-server) instead of printing a report.
 
@@ -139,6 +141,75 @@ Without `[input]`, a Next.js analysis in `.next/diagnostics/analyze` is read whe
 If none is found, `bundle-blame` looks at the project and says what is missing: a Turbopack build without an analysis, `withBundleBlame()` in `next.config`, `bundleBlame()` in the Vite or Rollup config, or an esbuild metafile.
 
 ## CI
+
+### Pull request comments (GitHub Action)
+
+The action builds the pull request and its base branch, and keeps one comment on the pull request up to date: the bundle size and its change, the packages that came, went, grew or shrank, the heaviest packages with their import chains, and the fix suggestions.
+
+```yaml
+# .github/workflows/bundle.yml
+name: Bundle
+on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write # to comment
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ulvi05/bundle-blame@v0.3.0
+        with:
+          build: npx next build && npx next analyze -o # or: npm run build
+          max: 300kb # optional: fail the job over this gzip size
+```
+
+The comment looks like this:
+
+> **634.4 KB** gzip · **+22.7 KB (+3.7%)** vs base · 1.91 MB on disk · 5 packages · turbopack · ✅ Within the 700.0 KB limit
+>
+> | Package | Before (gzip) | After (gzip) | Change |
+> | --- | ---: | ---: | ---: |
+> | **lodash** | — | 24.6 KB | 🆕 +24.6 KB |
+> | **dayjs** | 2.8 KB | — | 🗑️ −2.8 KB |
+> | **react-icons** | 417.3 KB | 418.7 KB | 🔺 +1.5 KB |
+
+followed by the heaviest packages and the fix suggestions.
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `build` | (required) | command that builds the app with bundle data, run in `working-directory` (see [Generate the bundle data](#generate-the-bundle-data)) |
+| `install` | `npm ci` | command that installs dependencies in the checkout of the base branch, run in the repository root |
+| `working-directory` | `.` | folder of the app |
+| `input` | | bundle data file, when it is not found automatically |
+| `max` | | fail the job when the bundle is larger, e.g. `300kb` |
+| `top` | `10` | how many packages the comment lists |
+| `compare` | `true` | build the base branch and show the change |
+| `base-report` | | a base report saved with `--json`, instead of building the base branch |
+| `comment` | `true` | post the comment; the report is always in the job summary |
+| `cli` | | command that runs bundle-blame (default: this action's version from npm) |
+
+Outputs: `size`, `size-kind`, `delta`, `exceeded`, `report` (JSON path) and `markdown` (comment path).
+
+The base branch is built in a separate worktree, so the job takes about twice as long as one build. Pull requests from forks get a read-only token from GitHub: for them, the report is only in the job summary. The action does not use `pull_request_target`, which would run the fork's code with a write token.
+
+### Other CI
+
+`--markdown` and `--compare` work on any CI. Save a report of the base branch with `--json`, then compare:
+
+```bash
+npx bundle-blame --json > base.json                         # on the base branch
+npx bundle-blame --markdown --compare base.json > report.md  # on the change
+```
+
+### A size limit
 
 Fail the build when the bundle grows past a limit:
 
@@ -296,11 +367,12 @@ src/
 ├── rules/         fix rules (rules.json) and their validation
 ├── scan/          finds the project's source files and reads their imports
 ├── advice/        turns rules and import patterns into suggestions
-├── report/        terminal output
+├── report/        terminal and Markdown output
 ├── integrations/  bundle-blame/next (withBundleBlame), bundle-blame/plugin (Vite/Rollup)
 ├── load.ts        finds the input file and picks the adapter
 ├── next-analyze.ts runs next analyze export for Turbopack builds
 ├── analyze.ts     groups modules into packages, ranks them, builds chains
+├── compare.ts     the change against a saved report (--compare)
 └── cli.ts
 ```
 
