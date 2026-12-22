@@ -1,5 +1,8 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   CLI,
@@ -9,6 +12,7 @@ import {
   packageNamed,
   runCli,
   runCliFailure,
+  runCliText,
   suggestionsOf,
   type CliReport,
 } from './helpers.js';
@@ -58,6 +62,19 @@ describe('esbuild demo', () => {
     const raw = runCli(dir, ['--raw']);
     expect(raw.sizeKind).toBe('output');
     expect(raw.totalOutputSize).toBeUndefined();
+  });
+
+  it('--markdown --compare: a pull request comment, compared with a saved --json report', () => {
+    const base = join(mkdtempSync(join(tmpdir(), 'bundle-blame-e2e-')), 'base.json');
+    writeFileSync(base, JSON.stringify(report));
+    const md = runCliText(dir, ['--markdown', '--compare', base, '--max', '1mb']);
+    expect(md.split('\n')[0]).toBe('<!-- bundle-blame -->');
+    expect(md).toMatch(/\*\*[\d.]+ KB\*\* gzip · \*\*±0 B \(±0\.0%\)\*\* vs base/);
+    expect(md).toContain('✅ Within the 1.00 MB limit');
+    expect(md).toContain('No package changed.');
+    expect(md).toMatch(/\| 1 \| \*\*lodash\*\* \| [\d.]+ KB \|/);
+    expect(runCli(dir, ['--compare', base]).comparison).toMatchObject({ delta: 0, packages: [] });
+    rmSync(dirname(base), { recursive: true, force: true });
   });
 
   it('ranks the heavy packages', () => {

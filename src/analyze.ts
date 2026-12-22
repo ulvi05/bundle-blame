@@ -38,6 +38,11 @@ export interface Report {
   nodeModulesSize: number;
   packageCount: number;
   packages: PackageReport[];
+  /**
+   * Size of every package in the bundle, framework packages included, not only the
+   * top ones in `packages`: lets `--compare` tell a new package from one ranked lower.
+   */
+  packageSizes: Record<string, number>;
   /** Framework packages left out of `packages` (see `--all`). */
   hiddenFramework: string[];
 }
@@ -130,6 +135,7 @@ export function analyze(graph: BundleGraph, options: AnalyzeOptions = {}): Repor
     nodeModulesSize,
     packageCount: byPackage.size,
     packages,
+    packageSizes: Object.fromEntries(sized.map((p) => [p.name, p.size])),
     hiddenFramework,
   };
 }

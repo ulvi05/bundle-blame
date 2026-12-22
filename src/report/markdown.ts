@@ -1,7 +1,8 @@
 import type { PackageReport, Report } from '../analyze.js';
 import type { BudgetResult } from '../budget.js';
+import type { Comparison, PackageChange } from '../compare.js';
 import type { SizeKind } from '../core/graph.js';
-import { formatBytes, SIZE_NOTES } from './terminal.js';
+import { formatBytes, formatChange, formatDelta, MAX_CHANGES_SHOWN, SIZE_NOTES } from './terminal.js';
 
 /*
  * The report as GitHub-flavoured Markdown, for pull request comments, job
@@ -13,6 +14,8 @@ export const MARKDOWN_MARKER = '<!-- bundle-blame -->';
 
 export interface MarkdownOptions {
   budget?: BudgetResult | null;
+  /** From `--compare`: the change against a base report. */
+  comparison?: Comparison | null;
 }
 
 /** Column heading for sizes of this kind. */
@@ -53,10 +56,37 @@ export function formatBudgetMarkdown(budget: BudgetResult): string {
 
 function headline(report: Report, options: MarkdownOptions): string {
   const parts = [`**${formatBytes(report.totalSize)}**${report.sizeKind === 'gzip' ? ' gzip' : ''}`];
+  if (options.comparison) parts.push(`**${formatChange(options.comparison)}** vs base`);
   if (report.totalOutputSize !== undefined) parts.push(`${formatBytes(report.totalOutputSize)} on disk`);
   parts.push(`${report.packageCount} ${report.packageCount === 1 ? 'package' : 'packages'}`, report.bundler);
   if (options.budget) parts.push(formatBudgetMarkdown(options.budget));
   return parts.join(' · ');
+}
+
+function changeCell(c: PackageChange): string {
+  if (c.before === null) return `🆕 ${formatDelta(c.delta)}`;
+  if (c.after === null) return `🗑️ ${formatDelta(c.delta)}`;
+  return `${c.delta > 0 ? '🔺' : '🔽'} ${formatDelta(c.delta)}`;
+}
+
+function comparisonSection(comparison: Comparison, kind: SizeKind): string[] {
+  const out = ['### Changes vs base', ''];
+  if (comparison.packages.length === 0) {
+    out.push('No package changed.', '');
+  } else {
+    const heading = sizeHeading(kind);
+    out.push(`| Package | Before (${heading}) | After (${heading}) | Change |`, '| --- | ---: | ---: | ---: |');
+    for (const c of comparison.packages.slice(0, MAX_CHANGES_SHOWN)) {
+      const before = c.before === null ? '—' : formatBytes(c.before);
+      const after = c.after === null ? '—' : formatBytes(c.after);
+      out.push(`| **${escapeMarkdown(c.name)}** | ${before} | ${after} | ${changeCell(c)} |`);
+    }
+    const rest = comparison.packages.length - MAX_CHANGES_SHOWN;
+    if (rest > 0) out.push('', `_and ${rest} more_`);
+    out.push('');
+  }
+  if (comparison.warning) out.push('> [!NOTE]', `> ${oneLine(comparison.warning)}`, '');
+  return out;
 }
 
 function packageTable(report: Report): string[] {
@@ -88,9 +118,12 @@ function suggestionLines(report: Report): string[] {
 export function renderMarkdown(report: Report, options: MarkdownOptions = {}): string {
   const out = [MARKDOWN_MARKER, '## 📦 bundle-blame', '', headline(report, options), ''];
 
+  if (options.comparison) out.push(...comparisonSection(options.comparison, report.sizeKind));
+
   if (report.packages.length === 0) {
     out.push('No packages from node_modules found in the bundle.', '');
   } else {
+    if (options.comparison) out.push('### Heaviest packages', '');
     out.push(...packageTable(report), '');
     const suggestions = suggestionLines(report);
     if (suggestions.length > 0) {
