@@ -1,0 +1,41 @@
+name: Bundle report
+
+# Runs this repository's own action (action.yml) on the Next.js demo, so every pull
+# request shows what the action posts, and the action is tested on real builds.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: bundle-report-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  next-demo:
+    name: bundle-blame on the Next.js demo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - run: npm install --no-audit --no-fund
+        working-directory: examples/next-demo
+      - uses: ./
+        with:
+          working-directory: examples/next-demo
+          build: npx next build && npx next analyze -o
+          # The demo links bundle-blame from the repository root, which must be built first.
+          install: npm ci && npm run build && npm install --prefix examples/next-demo --no-audit --no-fund
+          # This pull request's own CLI, not the released one.
+          cli: node ${{ github.workspace }}/dist/cli.js
+          max: 700kb

@@ -3,6 +3,7 @@ import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { PackageReport, Report } from '../../src/analyze.js';
+import type { Comparison } from '../../src/compare.js';
 
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 export const CLI = join(ROOT, 'dist', 'cli.js');
@@ -67,6 +68,7 @@ export function runCliFailure(
 export interface CliReport extends Report {
   input: string;
   format: string;
+  comparison?: Comparison;
 }
 
 /**

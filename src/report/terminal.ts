@@ -2,6 +2,7 @@ import pc from 'picocolors';
 import type { PackageReport, Report } from '../analyze.js';
 import type { Suggestion } from '../advice/types.js';
 import type { BudgetResult } from '../budget.js';
+import type { Comparison, PackageChange } from '../compare.js';
 import type { SizeKind } from '../core/graph.js';
 
 export function formatBytes(bytes: number): string {
@@ -9,6 +10,23 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }
+
+/** `+24.6 KB`, `−1.2 KB` (a real minus sign), `±0 B`. */
+export function formatDelta(bytes: number): string {
+  if (bytes === 0) return '±0 B';
+  return `${bytes > 0 ? '+' : '−'}${formatBytes(Math.abs(bytes))}`;
+}
+
+/** `+24.6 KB (+4.0%)`; the percentage is left out when the base was empty. */
+export function formatChange(comparison: Comparison): string {
+  const delta = formatDelta(comparison.delta);
+  if (comparison.ratio === null) return delta;
+  const sign = comparison.ratio > 0 ? '+' : comparison.ratio < 0 ? '−' : '±';
+  return `${delta} (${sign}${Math.abs(comparison.ratio * 100).toFixed(1)}%)`;
+}
+
+/** Changes shown in a report; the rest are counted. */
+export const MAX_CHANGES_SHOWN = 10;
 
 /**
  * Red and orange thresholds per size kind. The raw kinds are unminified (esbuild's
@@ -108,7 +126,34 @@ export function formatBudget(result: BudgetResult): string {
   return `${pc.red('✖')} Bundle size ${pc.bold(size)} is over the --max limit of ${max} by ${over} ${kind}`;
 }
 
-export function renderTerminal(report: Report): string {
+function changeLine(c: PackageChange, nameWidth: number): string {
+  const name = c.name.padEnd(nameWidth);
+  if (c.before === null) return `   ${pc.red('+')} ${name} ${formatBytes(c.after!).padStart(9)}  ${pc.dim('new')}`;
+  if (c.after === null) return `   ${pc.green('−')} ${name} ${formatBytes(c.before).padStart(9)}  ${pc.dim('removed')}`;
+  const arrow = c.delta > 0 ? pc.red('▲') : pc.green('▼');
+  return `   ${arrow} ${name} ${formatDelta(c.delta).padStart(9)}  ${pc.dim(`${formatBytes(c.before)} → ${formatBytes(c.after)}`)}`;
+}
+
+function renderComparison(comparison: Comparison): string[] {
+  const change = formatChange(comparison);
+  const colour = comparison.delta > 0 ? pc.red : comparison.delta < 0 ? pc.green : pc.dim;
+  const lines = [`${pc.bold('Compared with the base report')}: ${colour(change)}`];
+  const shown = comparison.packages.slice(0, MAX_CHANGES_SHOWN);
+  const nameWidth = Math.max(0, ...shown.map((c) => c.name.length));
+  for (const c of shown) lines.push(changeLine(c, nameWidth));
+  const rest = comparison.packages.length - shown.length;
+  if (rest > 0) lines.push(pc.dim(`   (+${rest} more)`));
+  if (comparison.packages.length === 0) lines.push(pc.dim('   No package changed.'));
+  if (comparison.warning) lines.push(pc.yellow(`⚠ ${comparison.warning}`));
+  return lines;
+}
+
+export interface TerminalOptions {
+  /** From `--compare`: the change against a base report. */
+  comparison?: Comparison | null;
+}
+
+export function renderTerminal(report: Report, options: TerminalOptions = {}): string {
   const out: string[] = [];
   const preset = report.preset === 'none' ? '' : `, ${report.preset}`;
   const [sizeWord, outputWord] = sizeWords(report.sizeKind);
@@ -134,6 +179,8 @@ export function renderTerminal(report: Report): string {
       out.push('');
     });
   }
+
+  if (options.comparison) out.push(...renderComparison(options.comparison), '');
 
   if (report.hiddenFramework.length > 0) {
     out.push(pc.dim(`Hidden framework packages: ${report.hiddenFramework.join(', ')} (show them with --all)`));

@@ -1,0 +1,88 @@
+name: bundle-blame
+description: Comment on pull requests with why the JavaScript bundle is big, and how it changed against the base branch.
+author: ulvi05
+branding:
+  icon: package
+  color: orange
+
+inputs:
+  build:
+    description: >-
+      Command that builds the app with bundle data, run in working-directory. For example
+      `npm run build` (Vite/Rollup with bundleBlame(), esbuild with a metafile),
+      `npx next build && npx next analyze -o` (Next.js Turbopack) or
+      `ANALYZE=true npx next build --webpack` (Next.js webpack with withBundleBlame()).
+    required: true
+  install:
+    description: >-
+      Command that installs dependencies in a fresh checkout of the base branch, run in the
+      repository root. The pull request itself must be installed by the workflow before this step.
+    default: npm ci
+  working-directory:
+    description: Folder of the app, relative to the repository root.
+    default: .
+  input:
+    description: Bundle data file, relative to working-directory. Found automatically when empty.
+    default: ''
+  max:
+    description: Fail the job when the bundle is larger than this, e.g. `300kb` (gzip). No limit when empty.
+    default: ''
+  top:
+    description: How many packages the comment lists.
+    default: '10'
+  compare:
+    description: Build the base branch too and show the change against it (`true` or `false`).
+    default: 'true'
+  base-report:
+    description: A report of the base branch saved with `bundle-blame --json`; used instead of building the base branch.
+    default: ''
+  comment:
+    description: Post the report as a pull request comment (`true` or `false`). It is always in the job summary.
+    default: 'true'
+  cli:
+    description: Command that runs bundle-blame. Default `npx --yes bundle-blame@<this action's version>`.
+    default: ''
+  github-token:
+    description: Token used to comment; needs `pull-requests: write`.
+    default: ${{ github.token }}
+
+outputs:
+  size:
+    description: Total bundle size in bytes (see size-kind).
+    value: ${{ steps.run.outputs.size }}
+  size-kind:
+    description: What size measures, usually `gzip`.
+    value: ${{ steps.run.outputs.size-kind }}
+  delta:
+    description: Change against the base branch in bytes; empty without a comparison.
+    value: ${{ steps.run.outputs.delta }}
+  exceeded:
+    description: '`true` when the bundle is over max.'
+    value: ${{ steps.run.outputs.exceeded }}
+  report:
+    description: Path of the JSON report.
+    value: ${{ steps.run.outputs.report }}
+  markdown:
+    description: Path of the Markdown report (the comment).
+    value: ${{ steps.run.outputs.markdown }}
+
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/action/run.sh"
+      env:
+        BB_BUILD: ${{ inputs.build }}
+        BB_INSTALL: ${{ inputs.install }}
+        BB_WORKDIR: ${{ inputs.working-directory }}
+        BB_INPUT: ${{ inputs.input }}
+        BB_MAX: ${{ inputs.max }}
+        BB_TOP: ${{ inputs.top }}
+        BB_COMPARE: ${{ inputs.compare }}
+        BB_BASE_REPORT: ${{ inputs.base-report }}
+        BB_COMMENT: ${{ inputs.comment }}
+        BB_CLI: ${{ inputs.cli }}
+        BB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        BB_PR_NUMBER: ${{ github.event.pull_request.number }}
+        GH_TOKEN: ${{ inputs.github-token }}

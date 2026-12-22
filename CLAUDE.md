@@ -41,7 +41,10 @@ bundle-blame.json     ──▶  (Vite/Rollup plugin)    ─┘          │
 - `src/report/terminal.ts` — coloured terminal output.
 - `src/run.ts` — `runReport()`: load → preset → analyze → advise; shared by the CLI and the MCP server.
 - `src/mcp/` — `tools.ts` (pure tool logic, throws `InputError`) and `server.ts` (SDK registration, stdio).
-- `src/cli.ts` — CLI (`[stats]`, `--top`, `--json`, `--all`, `--preset`, `--max`, `--raw`, and the `mcp` command). Finds the input file itself and detects the format by **content**, not file name.
+- `src/report/markdown.ts` — the report as Markdown (`--markdown`); first line `<!-- bundle-blame -->` is the marker the action finds its comment by.
+- `src/compare.ts` — `--compare <report.json>`: total and per-package change against a saved `--json` report (uses `Report.packageSizes`, all packages; changes under 100 B are noise).
+- `action.yml` + `action/run.sh` — composite GitHub Action: builds head and base (git worktree), `--markdown --compare`, job summary, one PR comment updated via `gh api`. Inputs reach the script only as `BB_*` env vars (no `${{ }}` in scripts: injection). `run.sh` must stay LF (`.gitattributes`); bash `set -e` is off inside tested commands, so it uses explicit `&&`. `.github/workflows/bundle-report.yml` dogfoods it on the Next demo with `cli: node dist/cli.js`.
+- `src/cli.ts` — CLI (`[stats]`, `--top`, `--json`, `--markdown`, `--compare`, `--all`, `--preset`, `--max`, `--raw`, and the `mcp` command). Finds the input file itself and detects the format by **content**, not file name.
 - Plugin exports:
   - `bundle-blame/plugin` — `bundleBlame()` for Vite and Rollup; writes `bundle-blame.json` to the project root (never into `dist/`).
   - `bundle-blame/next` — Next.js config helper; writes client stats when `ANALYZE=true`.
@@ -86,4 +89,5 @@ Before saying a task is done: unit tests, e2e tests and type check must all pass
 - [x] CI mode: `--max 300kb`, fail the build when exceeded (`src/budget.ts`; compares `Report.totalSize`: gzip, unless the output files were missing)
 - [x] Publish to npm as **`bundle-blame`**. The project was first called `bundle-why`: npm rejected that name as too similar to the placeholder package `bundlewhy`, so `0.1.0` went out as `@ulvidev/bundle-why`, was unpublished, and everything was renamed to `bundle-blame` (`0.1.1`). `npx bundle-blame` does not work inside this repo itself (npx resolves the local package, which does not link its own bin); use `node dist/cli.js` here.
 - [x] Turbopack support: `next analyze export` (Next ≥16.4), client bundle, gzip from `next build` output
+- [x] PR comments: `--markdown`, `--compare`, GitHub Action (`action.yml`); the action is used as `ulvi05/bundle-blame@v<version>` and runs the npm CLI of that version, so release tags must match published versions
 
