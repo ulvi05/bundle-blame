@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - **A GitHub Action for pull request comments** (`uses: ulvi05/bundle-blame@…`). It builds the pull request and the base branch and keeps one comment up to date: the size change, new, removed, grown and shrunk packages, the heaviest packages with their chains, and the fix suggestions. With `max`, the job fails over the limit. See the CI section of the README.
 - `--markdown` prints the report as Markdown, for pull request comments and job summaries.
